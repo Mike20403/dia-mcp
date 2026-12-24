@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Everything irreversible waits behind guard: wrong tag, missing changelog, or adapter drift aborts here.
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      kind: ${{ steps.meta.outputs.kind }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      npm_publish: ${{ steps.meta.outputs.npm_publish }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - id: meta
+        run: |
+          manifest=$(node -p "require('./package.json').version")
+          sh .github/scripts/release-kind.sh "$GITHUB_REF_NAME" "$manifest" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      - name: Verify CHANGELOG heading for non-rc release
+        if: steps.meta.outputs.kind != 'rc'
+        run: |
+          version="${{ steps.meta.outputs.version }}"
+          awk -v heading="## [$version] - " \
+            'index($0, heading) == 1 { found = 1 } END { exit !found }' CHANGELOG.md
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  build-release-artifacts:
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Package plugin adapters and extension
+        run: |
+          VERSION="${{ needs.guard.outputs.version }}"
+          mkdir -p release-artifacts
+          tar -czf "release-artifacts/dia-mcp-antigravity-plugin-v${VERSION}.tar.gz" -C adapters/antigravity .
+          tar -czf "release-artifacts/dia-mcp-claude-plugin-v${VERSION}.tar.gz" -C adapters/claude .
+          tar -czf "release-artifacts/dia-mcp-cursor-plugin-v${VERSION}.tar.gz" -C adapters/cursor .
+          (cd packages/extension && zip -r "../../release-artifacts/dia-mcp-extension-v${VERSION}.zip" manifest.json src scripts package.json)
+          (cd release-artifacts && sha256sum * > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-artifacts
+          path: release-artifacts/*
+
+  publish-npm:
+    needs: [guard, build-release-artifacts]
+    if: needs.guard.outputs.npm_publish == 'true' && vars.NPM_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Publish with OIDC provenance
+        env:
+          KIND: ${{ needs.guard.outputs.kind }}
+        run: |
+          if [ "$KIND" = "beta" ]; then
+            pnpm --filter dia-mcp publish --access public --provenance --tag beta --no-git-checks
+          else
+            pnpm --filter dia-mcp publish --access public --provenance --no-git-checks
+          fi
+
+  github-release:
+    needs: [guard, build-release-artifacts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-artifacts
+          path: release-artifacts
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          files: release-artifacts/*
+          prerelease: ${{ needs.guard.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true

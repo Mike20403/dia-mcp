@@ -1,0 +1,20 @@
+{
+  "name": "@dia-mcp/core",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Zero-I/O fail-closed security, policy, sanitization, redaction, and audit kernel for dia-mcp",
+  "license": "Apache-2.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

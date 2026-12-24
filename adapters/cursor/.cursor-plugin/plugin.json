@@ -1,0 +1,13 @@
+{
+  "name": "dia-mcp",
+  "version": "0.1.0",
+  "description": "Security-first Dia Browser MCP server with profile isolation, prompt-injection framing, and multi-agent adapters.",
+  "author": {
+    "name": "Mike20403",
+    "url": "https://github.com/Mike20403"
+  },
+  "skills": "./skills/",
+  "rules": "./rules/",
+  "hooks": "./hooks/hooks.json",
+  "mcp": "./mcp.json"
+}

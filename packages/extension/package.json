@@ -1,0 +1,12 @@
+{
+  "name": "@dia-mcp/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Optional MV3 Companion Extension for Dia Browser Native Messaging bridge (Tier 2)",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "node -e \"JSON.parse(require('fs').readFileSync('manifest.json','utf8'))\"",
+    "typecheck": "node -e \"process.exit(0)\""
+  }
+}

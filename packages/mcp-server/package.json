@@ -1,0 +1,29 @@
+{
+  "name": "dia-mcp",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Security-first Dia Browser MCP server and multi-agent CLI installer",
+  "license": "Apache-2.0",
+  "bin": {
+    "dia-mcp": "./dist/bin.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "dependencies": {
+    "@dia-mcp/core": "workspace:*",
+    "@dia-mcp/drivers": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.1"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

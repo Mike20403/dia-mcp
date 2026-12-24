@@ -1,0 +1,17 @@
+name: Feature Request
+description: Propose a new capability, driver feature, or agent adapter
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+      description: Mention any security implications (scheme, domain, profile isolation, token budget).
+    validations:
+      required: true

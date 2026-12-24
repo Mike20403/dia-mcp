@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "dia-mcp Companion",
+  "version": "0.1.0",
+  "description": "Optional local companion extension for dia-mcp (per-tab debugger control, agent tab groups, and Panic Stop).",
+  "permissions": ["tabs", "tabGroups", "activeTab", "debugger", "nativeMessaging"],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "dia-mcp Companion"
+  }
+}

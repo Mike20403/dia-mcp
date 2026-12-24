@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "dia-mcp": {
+      "command": "dia-mcp",
+      "args": [
+        "serve",
+        "--profile",
+        "standard"
+      ],
+      "env": {
+        "DIA_MCP_MODE": "read-only"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "dia-mcp",
+  "displayName": "Dia Browser MCP",
+  "version": "0.1.0",
+  "description": "Security-first Dia Browser MCP server with profile isolation, prompt-injection framing, and multi-agent adapters.",
+  "author": {
+    "name": "Mike20403",
+    "url": "https://github.com/Mike20403"
+  },
+  "homepage": "https://github.com/Mike20403/dia-mcp",
+  "repository": "https://github.com/Mike20403/dia-mcp",
+  "suggestedPrompts": [
+    "Check dia-mcp status and list open tabs in my Work profile",
+    "Audit whether a URL passes dia-mcp's safety policy",
+    "Run dia-mcp diagnostics for Dia Browser on macOS"
+  ],
+  "mcpCommand": "dia-mcp",
+  "mcpArgs": ["serve", "--profile", "standard"]
+}
