@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix, resolve, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type SupportedClient = "antigravity" | "claude" | "codex" | "cursor" | "all";
@@ -34,22 +34,34 @@ export interface InstallOptions {
 
 const CODEX_SECTION_RE = /^\s*\[mcp_servers\.(?:dia-mcp|"dia-mcp"|'dia-mcp')\]\s*$/m;
 
+function selectPathJoin(home: string, platform: NodeJS.Platform): typeof join {
+  if (/^[A-Za-z]:[\\/]/.test(home) || home.startsWith("\\\\")) {
+    return win32.join;
+  }
+  if (home.startsWith("/")) {
+    return posix.join;
+  }
+  return platform === "win32" ? win32.join : posix.join;
+}
+
 export function buildInstallPlan(
   client: SupportedClient,
   home: string = homedir(),
   platform: NodeJS.Platform = process.platform,
 ): InstallPlanItem[] {
+  const pathJoin = selectPathJoin(home, platform);
+
   const claudeTarget =
     platform === "win32"
-      ? join(home, "AppData", "Roaming", "Claude", "claude_desktop_config.json")
+      ? pathJoin(home, "AppData", "Roaming", "Claude", "claude_desktop_config.json")
       : platform === "linux"
-        ? join(home, ".config", "Claude", "claude_desktop_config.json")
-        : join(home, ".claude", "plugins", "dia-mcp");
+        ? pathJoin(home, ".config", "Claude", "claude_desktop_config.json")
+        : pathJoin(home, ".claude", "plugins", "dia-mcp");
 
   const allItems: Record<Exclude<SupportedClient, "all">, InstallPlanItem> = {
     antigravity: {
       client: "antigravity",
-      targetPath: join(home, ".gemini", "config", "plugins", "dia-mcp"),
+      targetPath: pathJoin(home, ".gemini", "config", "plugins", "dia-mcp"),
       format: "plugin-bundle",
       instructions:
         "Copy adapters/antigravity/ to this directory and enable dia-mcp in Antigravity Customizations.",
@@ -65,14 +77,14 @@ export function buildInstallPlan(
     },
     codex: {
       client: "codex",
-      targetPath: join(home, ".codex", "config.toml"),
+      targetPath: pathJoin(home, ".codex", "config.toml"),
       format: "toml-snippet",
       instructions:
         "Append adapters/codex/config.toml.snippet and copy skills/* into ~/.agents/skills/.",
     },
     cursor: {
       client: "cursor",
-      targetPath: join(home, ".cursor", "mcp.json"),
+      targetPath: pathJoin(home, ".cursor", "mcp.json"),
       format: "mcp-json",
       instructions:
         "Merge adapters/cursor/mcp.json into ~/.cursor/mcp.json and copy rules/dia-browser.mdc into .cursor/rules/.",

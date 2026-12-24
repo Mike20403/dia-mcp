@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -81,6 +82,9 @@ describe("LocalIpcServer and LocalIpcClient over Unix socket", () => {
   const clients: LocalIpcClient[] = [];
 
   async function createSocketPath(): Promise<string> {
+    if (process.platform === "win32") {
+      return `\\\\.\\pipe\\dia-mcp-test-${randomUUID()}`;
+    }
     const dir = await mkdtemp(join(tmpdir(), "dia-mcp-ipc-"));
     tempDirs.push(dir);
     return join(dir, "nmh.sock");

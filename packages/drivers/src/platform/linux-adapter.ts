@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { posix } from "node:path";
 import type { DiaInstallInfo, NativeMessagingTarget, PlatformAdapter } from "../interface.js";
 
 export interface LinuxAdapterOptions {
@@ -23,7 +23,7 @@ export class LinuxPlatformAdapter implements PlatformAdapter {
   }
 
   getIpcAddress(dataDir: string): string {
-    return join(dataDir, "nmh.sock");
+    return posix.join(dataDir, "nmh.sock");
   }
 
   async detectDiaInstall(): Promise<DiaInstallInfo> {
@@ -37,8 +37,8 @@ export class LinuxPlatformAdapter implements PlatformAdapter {
   }
 
   getNativeMessagingTargets(): NativeMessagingTarget[] {
-    const chromeNmh = join(this.home, ".config/google-chrome/NativeMessagingHosts");
-    const chromiumNmh = join(this.home, ".config/chromium/NativeMessagingHosts");
+    const chromeNmh = posix.join(this.home, ".config/google-chrome/NativeMessagingHosts");
+    const chromiumNmh = posix.join(this.home, ".config/chromium/NativeMessagingHosts");
     return [
       {
         kind: "filesystem",

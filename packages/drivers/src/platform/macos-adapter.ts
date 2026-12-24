@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { posix } from "node:path";
 import { promisify } from "node:util";
 import type { DiaInstallInfo, NativeMessagingTarget, PlatformAdapter } from "../interface.js";
 
@@ -44,29 +44,31 @@ export class MacOsPlatformAdapter implements PlatformAdapter {
   }
 
   getIpcAddress(dataDir: string): string {
-    return join(dataDir, "nmh.sock");
+    return posix.join(dataDir, "nmh.sock");
   }
 
   async detectDiaInstall(): Promise<DiaInstallInfo> {
     const appPath = "/Applications/Dia.app";
-    const userDataDir = join(this.home, "Library/Application Support/Dia/User Data");
+    const userDataDir = posix.join(this.home, "Library/Application Support/Dia/User Data");
     const present = this.exists(appPath);
-    const version = present ? await this.readVersion(join(appPath, "Contents/Info.plist")) : null;
+    const version = present
+      ? await this.readVersion(posix.join(appPath, "Contents/Info.plist"))
+      : null;
     return {
       present,
       packaging: present ? "app-bundle" : "none",
-      executablePath: present ? join(appPath, "Contents/MacOS/Dia") : null,
+      executablePath: present ? posix.join(appPath, "Contents/MacOS/Dia") : null,
       userDataDir: this.exists(userDataDir) ? userDataDir : null,
       version,
     };
   }
 
   getNativeMessagingTargets(): NativeMessagingTarget[] {
-    const diaNmh = join(
+    const diaNmh = posix.join(
       this.home,
       "Library/Application Support/Dia/User Data/NativeMessagingHosts",
     );
-    const chromeNmh = join(
+    const chromeNmh = posix.join(
       this.home,
       "Library/Application Support/Google/Chrome/NativeMessagingHosts",
     );
