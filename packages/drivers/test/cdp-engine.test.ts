@@ -385,6 +385,7 @@ describe("DiaIsolatedCdpDriver", () => {
     const sessionFactory = vi.fn(() => new CdpSession(transport));
 
     const driver = new DiaIsolatedCdpDriver({
+      executablePath: "/Applications/Dia.app/Contents/MacOS/Dia",
       spawner,
       sessionFactory,
       createTempDir,
