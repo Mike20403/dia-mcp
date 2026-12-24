@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import type { AuditEntry } from "@dia-mcp/core";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { exportOtelTrace, verifyAuditLog } from "./audit-cli.js";
 import { getDataDir, getKillSwitchPath, runDoctor } from "./doctor.js";
-import { type SupportedClient, buildInstallPlan } from "./installer.js";
+import { type SupportedClient, installForClient } from "./installer.js";
 import { createDiaMcpServer } from "./server.js";
 import type { ToolsetPreset } from "./toolsets.js";
 
@@ -21,6 +23,8 @@ function printHelp(): void {
       "  dia-mcp serve [--profile slim|standard|devtools|dia-power|full] [--bound-profile <name>]",
       "  dia-mcp doctor [--json]",
       "  dia-mcp install --client <antigravity|claude|codex|cursor|all> [--dry-run]",
+      "  dia-mcp audit verify <path-to-audit.jsonl>",
+      "  dia-mcp trace export <path-to-audit.jsonl>",
       "  dia-mcp kill",
       "  dia-mcp resume",
       "  dia-mcp --version",
@@ -76,6 +80,35 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (cmd === "audit" && args[1] === "verify") {
+    const filePath = args[2];
+    if (!filePath) {
+      process.stderr.write("Usage: dia-mcp audit verify <path-to-audit.jsonl>\n");
+      process.exitCode = 1;
+      return;
+    }
+    const result = verifyAuditLog(filePath);
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    if (!result.valid) process.exitCode = 1;
+    return;
+  }
+
+  if (cmd === "trace" && args[1] === "export") {
+    const filePath = args[2];
+    if (!filePath || !existsSync(filePath)) {
+      process.stderr.write("Usage: dia-mcp trace export <existing-audit.jsonl>\n");
+      process.exitCode = 1;
+      return;
+    }
+    const entries = readFileSync(filePath, "utf8")
+      .split(/\r?\n/)
+      .filter((line) => line.trim().length > 0)
+      .map((line) => JSON.parse(line) as AuditEntry);
+    const spans = exportOtelTrace(entries);
+    process.stdout.write(`${JSON.stringify({ spans }, null, 2)}\n`);
+    return;
+  }
+
   if (cmd === "install") {
     const clientArg = (parseFlag(args, "--client") ?? "all") as SupportedClient;
     if (!["antigravity", "claude", "codex", "cursor", "all"].includes(clientArg)) {
@@ -84,8 +117,8 @@ async function main(): Promise<void> {
       return;
     }
     const dryRun = args.includes("--dry-run");
-    const plan = buildInstallPlan(clientArg);
-    process.stdout.write(`${JSON.stringify({ dryRun, plan }, null, 2)}\n`);
+    const results = await installForClient({ client: clientArg, dryRun });
+    process.stdout.write(`${JSON.stringify({ dryRun, results }, null, 2)}\n`);
     return;
   }
 
