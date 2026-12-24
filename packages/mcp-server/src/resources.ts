@@ -1,3 +1,4 @@
+import { HashChainAuditLog } from "@dia-mcp/core";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolRuntimeContext } from "./tools/context.js";
 
@@ -139,6 +140,42 @@ export function registerResources(server: McpServer, ctx: ToolRuntimeContext): v
           ],
         };
       }
+    },
+  );
+
+  server.registerResource(
+    "audit-recent",
+    "dia://audit/recent",
+    {
+      title: "Recent Audit Log Entries",
+      description:
+        "Last 50 hash-chained audit entries recorded during this session along with chain verification status.",
+      mimeType: "application/json",
+    },
+    async (uri) => {
+      const allEntries = ctx.audit.getEntries();
+      const verification = HashChainAuditLog.verify(allEntries);
+      const recent = allEntries.slice(-50);
+      return {
+        contents: [
+          {
+            uri: uri.href,
+            mimeType: "application/json",
+            text: JSON.stringify(
+              {
+                count: allEntries.length,
+                chainValid: verification.valid,
+                ...(verification.brokenAtSeq !== undefined
+                  ? { invalidAtSeq: verification.brokenAtSeq }
+                  : {}),
+                entries: recent,
+              },
+              null,
+              2,
+            ),
+          },
+        ],
+      };
     },
   );
 }

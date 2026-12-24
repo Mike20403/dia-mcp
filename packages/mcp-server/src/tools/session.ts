@@ -94,8 +94,9 @@ export function registerSessionTools(server: McpServer, ctx: ToolRuntimeContext)
     {
       profile: z.string().optional(),
       initialUrl: z.string().optional(),
+      headless: z.boolean().optional(),
     },
-    async ({ profile, initialUrl }) => {
+    async ({ profile, initialUrl, headless }) => {
       const started = Date.now();
       const targetProfile = profile ?? ctx.pep.getBoundProfile();
       const decision = ctx.enforce({
@@ -111,7 +112,7 @@ export function registerSessionTools(server: McpServer, ctx: ToolRuntimeContext)
           tool: "dia_session_launch_isolated",
           profile: targetProfile,
           transport: "internal",
-          args: { profile: targetProfile, initialUrl },
+          args: { profile: targetProfile, initialUrl, headless },
           decision: "DENY",
           ruleMatched: decision.ruleMatched,
           durationMs: Date.now() - started,
@@ -119,34 +120,55 @@ export function registerSessionTools(server: McpServer, ctx: ToolRuntimeContext)
         return ctx.jsonResult(decision, true);
       }
 
-      const activeTiers = ctx.router.getActiveTiers();
-      if (!activeTiers.includes("cdp-isolated")) {
-        ctx.auditJson({
-          tool: "dia_session_launch_isolated",
-          profile: targetProfile,
-          transport: "internal",
-          args: { profile: targetProfile, reason: "no-isolated-driver" },
-          decision: "DENY",
-          ruleMatched: "driver.cdp-isolated-missing",
-          durationMs: Date.now() - started,
-        });
+      let dynamicallyRegistered = false;
+      if (!ctx.router.hasTier("cdp-isolated")) {
+        if (!ctx.isolatedDriverFactory) {
+          ctx.auditJson({
+            tool: "dia_session_launch_isolated",
+            profile: targetProfile,
+            transport: "internal",
+            args: { profile: targetProfile, reason: "no-isolated-driver-factory" },
+            decision: "DENY",
+            ruleMatched: "driver.cdp-isolated-missing",
+            durationMs: Date.now() - started,
+          });
+          return ctx.jsonResult(
+            {
+              error: "DRIVER_UNAVAILABLE",
+              message: "No 'cdp-isolated' driver factory is configured on this server.",
+            },
+            true,
+          );
+        }
+        const isolatedDriver = ctx.isolatedDriverFactory({ headless });
+        ctx.router.registerDriver(isolatedDriver);
+        ctx.dynamicTiers.add("cdp-isolated");
+        dynamicallyRegistered = true;
+      }
+
+      const driver = ctx.router.getDriverByTier("cdp-isolated");
+      if (!driver) {
         return ctx.jsonResult(
           {
             error: "DRIVER_UNAVAILABLE",
-            message: "No 'cdp-isolated' driver is configured on this server.",
-            suggestedAction:
-              "Provide a DiaIsolatedCdpDriver instance in server options to launch an isolated session.",
+            message: "Failed to resolve 'cdp-isolated' driver after registration.",
           },
           true,
         );
       }
 
       try {
-        const driver = ctx.router.resolve("tab_open");
-        const tab = initialUrl
-          ? await driver.openTab?.(initialUrl, { background: false, profile: targetProfile })
-          : undefined;
-        const tabs = await driver.listTabs(targetProfile);
+        const tabsBefore = await driver.listTabs(targetProfile);
+        let tab = undefined;
+        if (initialUrl) {
+          tab = await driver.openTab?.(initialUrl, { background: false, profile: targetProfile });
+        } else if (tabsBefore.length === 0) {
+          tab = await driver.openTab?.("about:blank", {
+            background: false,
+            profile: targetProfile,
+          });
+        }
+        const tabs = tab ? await driver.listTabs(targetProfile) : tabsBefore;
         if (tab) {
           ctx.activeTabId = tab.id;
         } else if (tabs[0]) {
@@ -156,7 +178,12 @@ export function registerSessionTools(server: McpServer, ctx: ToolRuntimeContext)
           tool: "dia_session_launch_isolated",
           profile: targetProfile,
           transport: driver.tier,
-          args: { profile: targetProfile, activeTabId: ctx.activeTabId, tabCount: tabs.length },
+          args: {
+            profile: targetProfile,
+            headless: Boolean(headless),
+            activeTabId: ctx.activeTabId,
+            tabCount: tabs.length,
+          },
           decision: "ALLOW",
           ruleMatched: decision.ruleMatched,
           durationMs: Date.now() - started,
@@ -168,6 +195,11 @@ export function registerSessionTools(server: McpServer, ctx: ToolRuntimeContext)
           tabCount: tabs.length,
         });
       } catch (err) {
+        if (dynamicallyRegistered) {
+          await driver.close?.().catch(() => {});
+          ctx.router.unregisterTier("cdp-isolated");
+          ctx.dynamicTiers.delete("cdp-isolated");
+        }
         return ctx.errorResult(err);
       }
     },
@@ -190,18 +222,20 @@ export function registerSessionTools(server: McpServer, ctx: ToolRuntimeContext)
 
     const closedDrivers: string[] = [];
     const seen = new Set<object>();
-    for (const cap of ["tab_list", "snapshot", "tab_groups"] as const) {
-      try {
-        const driver = ctx.router.resolve(cap);
-        if (!seen.has(driver) && driver.close) {
-          seen.add(driver);
-          await driver.close();
-          closedDrivers.push(driver.tier);
-        }
-      } catch {
-        // Ignore missing capabilities during teardown.
+    for (const tier of ctx.router.getActiveTiers()) {
+      const driver = ctx.router.getDriverByTier(
+        tier as Parameters<typeof ctx.router.getDriverByTier>[0],
+      );
+      if (driver && !seen.has(driver) && driver.close) {
+        seen.add(driver);
+        await driver.close().catch(() => {});
+        closedDrivers.push(driver.tier);
       }
     }
+    for (const dynTier of ctx.dynamicTiers) {
+      ctx.router.unregisterTier(dynTier);
+    }
+    ctx.dynamicTiers.clear();
 
     ctx.activeTabId = undefined;
     ctx.lastSnapshot = undefined;

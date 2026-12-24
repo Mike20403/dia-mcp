@@ -1,6 +1,7 @@
 import { mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { AuditFileStore } from "@dia-mcp/core";
 import type { BrowserDriver, Capability } from "@dia-mcp/drivers";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -186,7 +187,12 @@ describe("MCP toolset contract tests", () => {
     });
     const resources = await client.listResources();
     expect(resources.resources.map((r) => r.uri)).toEqual(
-      expect.arrayContaining(["dia://session/state", "dia://tabs", "dia://profiles"]),
+      expect.arrayContaining([
+        "dia://session/state",
+        "dia://tabs",
+        "dia://profiles",
+        "dia://audit/recent",
+      ]),
     );
 
     const prompts = await client.listPrompts();
@@ -199,6 +205,89 @@ describe("MCP toolset contract tests", () => {
         "dia:a11y-check",
       ]),
     );
+    await client.close();
+  });
+
+  it("launches isolated CDP dynamically, persists hash-chained audit logs, and cleans up on close", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "dia-audit-persist-"));
+    tempDirs.push(dir);
+    const auditPath = join(dir, "audit.jsonl");
+    const store = new AuditFileStore(auditPath);
+
+    const closeMock = vi.fn().mockResolvedValue(undefined);
+    const isolatedDriver: BrowserDriver = {
+      tier: "cdp-isolated",
+      capabilities: new Set<Capability>(["profile_list", "tab_list", "tab_open", "snapshot"]),
+      listProfiles: vi.fn().mockResolvedValue([{ name: "Isolated", index: 1, tabCount: 1 }]),
+      listTabs: vi.fn().mockResolvedValue([
+        {
+          id: "iso-1",
+          title: "Blank",
+          url: "http://localhost:3000",
+          profile: "Isolated",
+          loading: false,
+          isFavorite: false,
+          isPinned: false,
+          isFocused: true,
+        },
+      ]),
+      openTab: vi.fn().mockResolvedValue({
+        id: "iso-1",
+        title: "App",
+        url: "http://localhost:3000",
+        profile: "Isolated",
+        loading: false,
+        isFavorite: false,
+        isPinned: false,
+        isFocused: true,
+      }),
+      close: closeMock,
+    };
+
+    const { client, handle } = await connectInMemory({
+      preset: "standard",
+      mode: "standard",
+      auditFileStore: store,
+      drivers: [makeFullMockDriver()],
+      isolatedDriverFactory: () => isolatedDriver,
+      isKillSwitchActive: () => false,
+    });
+
+    const launched = await client.callTool({
+      name: "dia_session_launch_isolated",
+      arguments: { initialUrl: "http://localhost:3000", headless: true },
+    });
+    const launchedData = JSON.parse(
+      (launched.content as Array<{ text: string }>)[0]?.text ?? "{}",
+    ) as { launched: boolean; transport: string; activeTabId: string };
+    expect(launchedData).toMatchObject({
+      launched: true,
+      transport: "cdp-isolated",
+      activeTabId: "iso-1",
+    });
+    expect(handle.router.hasTier("cdp-isolated")).toBe(true);
+
+    const auditRes = await client.readResource({ uri: "dia://audit/recent" });
+    const auditText = (auditRes.contents[0] as { text?: string })?.text ?? "{}";
+    const auditPayload = JSON.parse(auditText) as {
+      count: number;
+      chainValid: boolean;
+      entries: unknown[];
+    };
+    expect(auditPayload.chainValid).toBe(true);
+    expect(auditPayload.count).toBeGreaterThanOrEqual(1);
+
+    const closed = await client.callTool({ name: "dia_session_close", arguments: {} });
+    const closedData = JSON.parse((closed.content as Array<{ text: string }>)[0]?.text ?? "{}") as {
+      closed: boolean;
+    };
+    expect(closedData.closed).toBe(true);
+    expect(closeMock).toHaveBeenCalledTimes(1);
+    expect(handle.router.hasTier("cdp-isolated")).toBe(false);
+
+    const fileCheck = AuditFileStore.verifyFile(auditPath);
+    expect(fileCheck.valid).toBe(true);
+    expect(fileCheck.count).toBeGreaterThanOrEqual(2);
     await client.close();
   });
 });

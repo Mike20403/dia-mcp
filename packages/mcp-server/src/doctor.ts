@@ -30,11 +30,17 @@ export function getKillSwitchPath(): string {
   return join(getDataDir(), "KILL_SWITCH");
 }
 
+export function getAuditLogPath(): string {
+  return process.env.DIA_AUDIT_LOG_PATH || join(getDataDir(), "audit.jsonl");
+}
+
 export async function runDoctor(): Promise<DoctorReport> {
   const adapter = createPlatformAdapter();
   const diaInstall = await adapter.detectDiaInstall();
   const supportedDrivers =
-    adapter.platform === "darwin" ? ["applescript", "cdp-attach"] : ["cdp-attach"];
+    adapter.platform === "darwin"
+      ? ["applescript", "cdp-isolated", "cdp-attach"]
+      : ["cdp-isolated", "cdp-attach"];
   const notes = adapter.getNotes();
 
   return {

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import {
+  type AuditFileStore,
   AxTreeDistiller,
   HashChainAuditLog,
   PolicyEnforcementPoint,
@@ -7,12 +8,21 @@ import {
   TaintTracker,
   UntrustedContentFramer,
 } from "@dia-mcp/core";
-import { type BrowserDriver, TransportRouter, createDefaultDrivers } from "@dia-mcp/drivers";
+import {
+  type BrowserDriver,
+  DiaIsolatedCdpDriver,
+  TransportRouter,
+  createDefaultDrivers,
+} from "@dia-mcp/drivers";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getKillSwitchPath } from "./doctor.js";
 import { registerPrompts } from "./prompts.js";
 import { registerResources } from "./resources.js";
-import { type ToolRuntimeContext, createToolRuntimeContext } from "./tools/context.js";
+import {
+  type IsolatedDriverFactoryOptions,
+  type ToolRuntimeContext,
+  createToolRuntimeContext,
+} from "./tools/context.js";
 import { registerDevtoolsTools } from "./tools/devtools.js";
 import { registerCoreGovernanceTools, registerDiaNativeTools } from "./tools/governance.js";
 import { registerInteractionTools } from "./tools/interaction.js";
@@ -27,6 +37,8 @@ export interface DiaMcpServerOptions {
   preset?: ToolsetPreset;
   allowExperimental?: boolean;
   drivers?: BrowserDriver[];
+  auditFileStore?: AuditFileStore;
+  isolatedDriverFactory?: (opts: IsolatedDriverFactoryOptions) => BrowserDriver;
   isKillSwitchActive?: () => boolean;
   allowedUploadRoots?: string[];
   artifactDir?: string;
@@ -59,12 +71,17 @@ export function createDiaMcpServer(options: DiaMcpServerOptions = {}): DiaMcpSer
   const preset: ToolsetPreset = options.preset ?? "standard";
   const activeToolsets = new Set(resolveToolsets(preset));
 
+  const isolatedDriverFactory =
+    options.isolatedDriverFactory ?? ((opts) => new DiaIsolatedCdpDriver(opts));
+
   const context = createToolRuntimeContext({
     pep,
     taint,
     distiller,
     framer,
     audit,
+    auditFileStore: options.auditFileStore,
+    isolatedDriverFactory,
     router,
     preset,
     activeToolsets,

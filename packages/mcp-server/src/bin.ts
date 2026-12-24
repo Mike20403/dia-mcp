@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import type { AuditEntry } from "@dia-mcp/core";
+import { type AuditEntry, AuditFileStore, type PolicyMode } from "@dia-mcp/core";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { exportOtelTrace, verifyAuditLog } from "./audit-cli.js";
-import { getDataDir, getKillSwitchPath, runDoctor } from "./doctor.js";
+import { getAuditLogPath, getDataDir, getKillSwitchPath, runDoctor } from "./doctor.js";
 import { type SupportedClient, installForClient } from "./installer.js";
 import { createDiaMcpServer } from "./server.js";
 import type { ToolsetPreset } from "./toolsets.js";
@@ -20,7 +20,7 @@ function printHelp(): void {
       "dia-mcp v0.1.0 — Security-first Dia Browser MCP server & multi-agent CLI",
       "",
       "Usage:",
-      "  dia-mcp serve [--profile slim|standard|devtools|dia-power|full] [--bound-profile <name>]",
+      "  dia-mcp serve [--profile slim|standard|devtools|dia-power|full] [--mode read-only|standard|permissive] [--bound-profile <name>] [--cdp-port <port>] [--audit-log <path>] [--no-audit-file]",
       "  dia-mcp doctor [--json]",
       "  dia-mcp install --client <antigravity|claude|codex|cursor|all> [--dry-run]",
       "  dia-mcp audit verify <path-to-audit.jsonl>",
@@ -124,8 +124,46 @@ async function main(): Promise<void> {
 
   if (cmd === "serve") {
     const preset = (parseFlag(args, "--profile") ?? "standard") as ToolsetPreset;
+    const modeArg = parseFlag(args, "--mode") as PolicyMode | undefined;
     const boundProfile = parseFlag(args, "--bound-profile");
-    const { server } = createDiaMcpServer({ preset, boundProfile });
+    const cdpPort = parseFlag(args, "--cdp-port");
+    if (cdpPort) {
+      process.env.DIA_CDP_PORT = cdpPort;
+    }
+
+    let auditFileStore: AuditFileStore | undefined;
+    if (!args.includes("--no-audit-file")) {
+      const auditPath = parseFlag(args, "--audit-log") ?? getAuditLogPath();
+      try {
+        auditFileStore = new AuditFileStore(auditPath);
+      } catch {
+        // Degrade gracefully to in-memory audit if audit directory is not writable.
+      }
+    }
+
+    const { server, router } = createDiaMcpServer({
+      preset,
+      mode: modeArg,
+      boundProfile,
+      auditFileStore,
+    });
+
+    const shutdown = async () => {
+      for (const tier of router.getActiveTiers()) {
+        const driver = router.getDriverByTier(tier as Parameters<typeof router.getDriverByTier>[0]);
+        if (driver?.close) {
+          await driver.close().catch(() => {});
+        }
+      }
+      process.exit(0);
+    };
+    process.once("SIGINT", () => {
+      void shutdown();
+    });
+    process.once("SIGTERM", () => {
+      void shutdown();
+    });
+
     const transport = new StdioServerTransport();
     await server.connect(transport);
     return;

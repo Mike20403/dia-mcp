@@ -3,6 +3,7 @@ import { join, resolve, sep } from "node:path";
 import type {
   AuditEntry,
   AuditEntryInput,
+  AuditFileStore,
   AxSnapshot,
   AxTreeDistiller,
   HashChainAuditLog,
@@ -12,7 +13,12 @@ import type {
   TaintTracker,
   UntrustedContentFramer,
 } from "@dia-mcp/core";
-import { DriverError, type TransportRouter } from "@dia-mcp/drivers";
+import {
+  type BrowserDriver,
+  DriverError,
+  type TransportRouter,
+  type TransportTier,
+} from "@dia-mcp/drivers";
 import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { ZodRawShape } from "zod";
@@ -35,12 +41,20 @@ export type UploadPathValidationResult =
   | { allowed: true; realPath: string }
   | { allowed: false; reason: string };
 
+export interface IsolatedDriverFactoryOptions {
+  headless?: boolean;
+  executablePath?: string;
+  userDataDir?: string;
+}
+
 export interface ToolRuntimeContextInit {
   pep: PolicyEnforcementPoint;
   taint: TaintTracker;
   distiller: AxTreeDistiller;
   framer: UntrustedContentFramer;
   audit: HashChainAuditLog;
+  auditFileStore?: AuditFileStore;
+  isolatedDriverFactory?: (opts: IsolatedDriverFactoryOptions) => BrowserDriver;
   router: TransportRouter;
   preset: ToolsetPreset;
   activeToolsets: Set<ToolsetName>;
@@ -55,6 +69,9 @@ export interface ToolRuntimeContext {
   readonly distiller: AxTreeDistiller;
   readonly framer: UntrustedContentFramer;
   readonly audit: HashChainAuditLog;
+  readonly auditFileStore?: AuditFileStore;
+  readonly isolatedDriverFactory?: (opts: IsolatedDriverFactoryOptions) => BrowserDriver;
+  readonly dynamicTiers: Set<TransportTier>;
   readonly router: TransportRouter;
   preset: ToolsetPreset;
   readonly activeToolsets: Set<ToolsetName>;
@@ -100,6 +117,7 @@ export function createToolRuntimeContext(init: ToolRuntimeContextInit): ToolRunt
   const artifactDir = init.artifactDir ?? join(getDataDir(), "artifacts");
   const snapshots = new Map<number, AxSnapshot>();
   const networkMocks = new Map<string, NetworkMockRule>();
+  const dynamicTiers = new Set<TransportTier>();
 
   const ctx: ToolRuntimeContext = {
     pep: init.pep,
@@ -107,6 +125,9 @@ export function createToolRuntimeContext(init: ToolRuntimeContextInit): ToolRunt
     distiller: init.distiller,
     framer: init.framer,
     audit: init.audit,
+    auditFileStore: init.auditFileStore,
+    isolatedDriverFactory: init.isolatedDriverFactory,
+    dynamicTiers,
     router: init.router,
     preset: init.preset,
     activeToolsets: init.activeToolsets,
@@ -119,7 +140,15 @@ export function createToolRuntimeContext(init: ToolRuntimeContextInit): ToolRunt
     isKillSwitchActive: init.isKillSwitchActive,
 
     auditJson(entry: AuditEntryInput): AuditEntry {
-      return init.audit.append(entry);
+      const recorded = init.audit.append(entry);
+      if (init.auditFileStore) {
+        try {
+          init.auditFileStore.append(entry);
+        } catch {
+          // Keep tool execution non-blocking if persistent audit disk write fails.
+        }
+      }
+      return recorded;
     },
 
     enforce(input: PolicyEvaluationInput): PolicyDecision {
