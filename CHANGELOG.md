@@ -8,12 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Initial `v0.1.0` multi-agent monorepo foundation (`packages/core`, `packages/drivers`, `packages/mcp-server`, `packages/extension`).
-- Fail-closed `PolicyEnforcementPoint`, URL scheme firewall, sensitive domain denylist, profile lock, random 128-bit nonce untrusted content framing, secret/cookie/header redactors, and SHA-256 hash-chained audit log.
-- Tier 1 macOS AppleScript (`Dia.sdef`) driver with injectable runner and capability-based `TransportRouter`.
-- MCP server CLI (`serve`, `doctor`, `kill`, `resume`, `install --client <antigravity|claude|codex|cursor|all>`) with toolset presets and MCP annotations.
-- Single-source-of-truth multi-agent adapter generator (`scripts/build-adapters.mjs`) supporting Antigravity, Claude Code, Cursor, and Codex plus shared `agentskills.io` skills.
-- Optional MV3 Companion Extension scaffold and Native Messaging Host installer targeting verified `ArcCore` paths.
-- Supply-chain-hardened GitHub Actions CI, Release (`guard` job + OIDC provenance ready), Conformance, and Dependabot workflows.
+- Complete Cross-OS-First architecture separating core transports (`extension-nmh`, `cdp-isolated`, `cdp-attach`) from orthogonal `PlatformAdapter` OS adapters (`MacOsPlatformAdapter`, `WindowsPlatformAdapter`, `LinuxPlatformAdapter`).
+- Core security & perception modules (`AxTreeDistiller` + incremental `diffSnapshots`, `TaintTracker`, `isSensitiveField` / `computeRedactionBoxes`, persistent `0600` `AuditFileStore`).
+- Cross-OS local IPC transport (`LocalIpcServer` / `LocalIpcClient` with 4-byte LE Native Messaging framing, HMAC-SHA256 handshake, 6-digit pairing code, Unix socket `0600` / Windows named pipe) plus `DiaExtensionDriver`, `nmh-host.mjs`, and upgraded MV3 `background.js`.
+- CDP engine (`PipeCdpTransport`, `WebSocketCdpTransport`, `CdpSession`, bounded `RingBuffer`, `DiaIsolatedCdpDriver` with `/User Data` guard, `DiaCdpLiveDriver` with CWV `summarizePerfTrace`, and `AppleScriptTabBackup`).
+- Complete 37-tool MCP suite across 6 toolsets (`core`, `nav`, `interact`, `observe`, `devtools`, `dia-native`) with explicit MCP annotations, 3 MCP Resources (`dia://session/state`, `dia://tabs`, `dia://profiles`), and 5 MCP Prompts.
+- `TabLeaseManager` daemon module, real idempotent multi-agent `installForClient()` (Antigravity, Claude, Codex, Cursor), and CLI commands `dia-mcp audit verify` and `dia-mcp trace export`.
+- Two additional shared skills (`dia-cwv-perf-audit`, `dia-auth-cookie-debug`), loop-safe Antigravity `Stop` hook, and end-to-end in-memory MCP contract tests.
+- Native draw.io architecture diagram (`docs/diagrams/architecture.drawio` + `.drawio.svg`) and `docs/facts/dia-windows.md`.
+- Initial `v0.1.0` monorepo foundation, supply-chain-hardened CI/Release/Conformance workflows, and governance docs.
 
 [Unreleased]: https://github.com/Mike20403/dia-mcp/commits/main

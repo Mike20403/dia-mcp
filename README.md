@@ -20,9 +20,9 @@
 ## Key features
 
 - **Multi-agent ready**: One MCP server with generated native adapters for Google Antigravity, Claude Code & Desktop, OpenAI Codex, and Cursor.
-- **Security-first defaults**: Runs in `read-only` mode with an emergency kill switch, URL scheme firewall, sensitive domain denylist, profile isolation, nonce-framed untrusted output, and secret redaction.
-- **Cross-OS design**: Shared transport and CLI layers across macOS, Windows, and Linux, with optional OS-specific enhancers isolated cleanly from the core.
-- **Token-efficient toolsets**: Composable `--profile` presets (`slim`, `standard`, `devtools`, `dia-power`, `full`) and full MCP tool annotations.
+- **Security-first defaults**: Runs in `read-only` mode with an emergency kill switch, URL scheme firewall, sensitive domain denylist, cross-origin taint tracking, profile isolation, nonce-framed untrusted output, secret redaction, and hash-chained audit logs.
+- **Cross-OS design**: Shared core transports (MV3 Extension + Native Messaging IPC, isolated `--remote-debugging-pipe` CDP, opt-in attach CDP) decoupled from OS adapters for macOS, Windows, and Linux.
+- **Token-efficient toolsets**: 37 tools grouped into composable `--profile` presets (`slim`, `standard`, `devtools`, `dia-power`, `full`), plus incremental AXTree snapshot diffs, MCP resources, and reusable prompts.
 
 ## Security & Disclaimers
 
@@ -59,7 +59,11 @@ By default, `dia-mcp` starts in **`read-only`** mode, opens zero TCP ports, and 
 <details>
 <summary><strong>Google Antigravity</strong></summary>
 
-Copy [`adapters/antigravity/`](adapters/antigravity/) to `~/.gemini/config/plugins/dia-mcp/` and enable it in **Customizations**. Bundles `plugin.json`, `mcp_config.json`, `hooks.json`, `rules/AGENTS.md`, and shared `skills/`.
+```bash
+dia-mcp install --client antigravity
+```
+
+Installs [`adapters/antigravity/`](adapters/antigravity/) to `~/.gemini/config/plugins/dia-mcp/` (includes `plugin.json`, `mcp_config.json`, `hooks.json` with `SessionStart` / `PreToolUse` / `Stop`, `rules/AGENTS.md`, and 6 shared `skills/`). Enable it in **Customizations**.
 </details>
 
 <details>
@@ -69,37 +73,36 @@ Copy [`adapters/antigravity/`](adapters/antigravity/) to `~/.gemini/config/plugi
 claude mcp add dia-mcp -- dia-mcp serve --profile standard
 ```
 
-Or use the plugin bundle in [`adapters/claude/`](adapters/claude/), or paste the standard JSON config into `claude_desktop_config.json`.
+Or run `dia-mcp install --client claude` to install the plugin bundle / merge into `claude_desktop_config.json`.
 </details>
 
 <details>
 <summary><strong>Cursor</strong></summary>
 
-Use [`adapters/cursor/`](adapters/cursor/) or merge the standard JSON config into `~/.cursor/mcp.json`.
+```bash
+dia-mcp install --client cursor
+```
+
+Safely merges `mcpServers["dia-mcp"]` into `~/.cursor/mcp.json` without overwriting existing servers and copies `dia-browser.mdc` rules.
 </details>
 
 <details>
 <summary><strong>OpenAI Codex</strong></summary>
 
-Add [`adapters/codex/config.toml.snippet`](adapters/codex/config.toml.snippet) to `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.dia-mcp]
-command = "dia-mcp"
-args = ["serve", "--profile", "standard"]
-
-[mcp_servers.dia-mcp.env]
-DIA_MCP_MODE = "read-only"
+```bash
+dia-mcp install --client codex
 ```
+
+Idempotently appends `[mcp_servers.dia-mcp]` to `~/.codex/config.toml` and copies shared `skills/*` into `~/.agents/skills/`.
 </details>
 
 ### Your first prompt
 
-> Check `dia_session_status`, list my Dia profiles, and show the open tabs in my Work profile.
+> Check `dia_session_status`, list my Dia profiles, and take an accessibility snapshot of the active tab.
 
 ## Skills
 
-Install the shared [`agentskills.io`](skills/) workflow skills into 20+ supported agents:
+Install all 6 shared [`agentskills.io`](skills/) workflow skills into 20+ supported agents:
 
 ```bash
 npx skills add Mike20403/dia-mcp
@@ -107,18 +110,20 @@ npx skills add Mike20403/dia-mcp
 
 ## Tools
 
-Available in `v0.1.0` (all tools include `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` annotations):
+37 tools across 6 toolsets (all include `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` annotations):
 
-| Tool | Tier | Description |
-| --- | :---: | --- |
-| `dia_session_status` | `read-only` | Check active transport tiers, policy mode, profile lock, toolset preset, and kill-switch state. |
-| `dia_profile_list` | `read-only` | List available Dia Browser profiles and tab counts. |
-| `dia_tab_list` | `read-only` | List open tabs scoped to the bound profile, framed in session nonce tags. |
-| `dia_policy_check` | `read-only` | Pre-flight check whether a URL, risk tier, and profile pass the fail-closed policy engine. |
-| `dia_toolset_manage` | `read-only` | Inspect available toolset presets and registered tool metadata. |
-| `dia_hitl_handoff` | `read-only` | Pause and request human action for login, 2FA, CAPTCHA, or payment steps. |
+| Toolset | Tools |
+| --- | --- |
+| `core` | `dia_session_status`, `dia_session_connect`, `dia_session_launch_isolated`, `dia_session_close`, `dia_profile_list`, `dia_tab_list`, `dia_policy_check`, `dia_toolset_manage`, `dia_hitl_handoff` |
+| `nav` | `dia_tab_open`, `dia_tab_close`, `dia_navigate`, `dia_wait_for`, `dia_dialog_handle` |
+| `interact` | `dia_click`, `dia_type`, `dia_form_fill`, `dia_press_key`, `dia_scroll`, `dia_file_upload`, `dia_evaluate_js` |
+| `observe` | `dia_snapshot`, `dia_read_content`, `dia_screenshot`, `dia_element_inspect`, `dia_a11y_audit` |
+| `devtools` | `dia_console_list`, `dia_network_list`, `dia_network_inspect`, `dia_network_mock`, `dia_emulate`, `dia_storage_inspect`, `dia_storage_mutate`, `dia_perf_trace` |
+| `dia-native` | `dia_tab_group_manage`, `dia_context_bundle`, `dia_artifact_cleanup` |
 
-Select toolsets with `--profile`: `slim`, `standard` *(default)*, `devtools`, `dia-power`, or `full`.
+Also exposes 3 **Resources** (`dia://session/state`, `dia://tabs`, `dia://profiles`) and 5 **Prompts** (`dia:debug-page`, `dia:audit-cwv`, `dia:synthesize-tabs`, `dia:auth-cookie-diagnose`, `dia:a11y-check`).
+
+Select presets with `--profile`: `slim` (`core`), `standard` *(default: `core`, `nav`, `interact`, `observe`)*, `devtools`, `dia-power`, or `full`.
 
 ## CLI & Configuration
 
@@ -126,15 +131,17 @@ Select toolsets with `--profile`: `slim`, `standard` *(default)*, `devtools`, `d
 | --- | --- |
 | `dia-mcp serve [--profile <preset>] [--bound-profile <name>]` | Start the MCP server over stdio. |
 | `dia-mcp doctor [--json]` | Run metadata-only diagnostics (never prints cookies, URLs, or tokens). |
-| `dia-mcp install --client <antigravity\|claude\|codex\|cursor\|all> [--dry-run]` | Print client setup plans and target paths. |
+| `dia-mcp install --client <antigravity\|claude\|codex\|cursor\|all> [--dry-run]` | Install or preview multi-agent client configuration. |
+| `dia-mcp audit verify <file.jsonl>` | Verify integrity of a SHA-256 hash-chained audit log. |
+| `dia-mcp trace export <file.jsonl>` | Export redacted audit entries as OpenTelemetry-compatible JSON spans. |
 | `dia-mcp kill` / `dia-mcp resume` | Activate or clear the emergency kill switch. |
 
 | Environment Variable | Default | Description |
 | --- | --- | --- |
 | `DIA_MCP_MODE` | `read-only` | Policy mode: `read-only`, `supervised`, or `allowlist-only`. |
-| `DIA_CDP_PORT` | `9333` | Loopback port used by opt-in CDP discovery. |
-| `DIA_CDP_HOST` | `127.0.0.1` | Host for opt-in CDP discovery. |
-| `PLUGIN_DATA` | `~/.dia-mcp` | Directory storing runtime state and `KILL_SWITCH`. |
+| `DIA_CDP_PORT` | `9333` | Loopback port used by opt-in CDP attach/discovery. |
+| `DIA_CDP_HOST` | `127.0.0.1` | Host for opt-in CDP attach/discovery. |
+| `PLUGIN_DATA` | `~/.dia-mcp` | Directory storing runtime state, audit logs, and `KILL_SWITCH`. |
 
 ## Architecture
 
