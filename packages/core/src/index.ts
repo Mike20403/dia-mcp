@@ -1,9 +1,20 @@
+export { AuditFileStore } from "./audit/file-store.js";
 export {
   GENESIS_HASH,
   HashChainAuditLog,
   type AuditEntry,
   type AuditEntryInput,
 } from "./audit/hash-chain.js";
+export {
+  AxTreeDistiller,
+  diffSnapshots,
+  type AxInputNode,
+  type AxSnapshot,
+  type AxSnapshotDiff,
+  type DistillOptions,
+  type DistilledNode,
+  type UidFingerprint,
+} from "./axtree/distiller.js";
 export {
   DEFAULT_SENSITIVE_DENYLIST,
   DomainPolicyEngine,
@@ -24,6 +35,20 @@ export {
   type SchemeValidationOptions,
   type SchemeValidationResult,
 } from "./policy/scheme-firewall.js";
+export {
+  TaintTracker,
+  type ExfiltrationCheckOptions,
+  type ExfiltrationCheckResult,
+  type TaintRecord,
+  type TaintSensitivity,
+} from "./policy/taint-tracker.js";
+export {
+  computeRedactionBoxes,
+  isSensitiveField,
+  maskFieldValue,
+  type BoundingRect,
+  type FieldMetadata,
+} from "./redactor/input-masker.js";
 export {
   redactCookie,
   redactHeaders,
