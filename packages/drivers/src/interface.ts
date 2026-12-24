@@ -78,6 +78,63 @@ export interface WindowHandle {
   index: number;
 }
 
+export interface RawAxNode {
+  nodeId: string;
+  role: string;
+  name?: string;
+  value?: string;
+  ignored?: boolean;
+  hidden?: boolean;
+  disabled?: boolean;
+  focused?: boolean;
+  backendDOMNodeId?: number;
+  children?: RawAxNode[];
+}
+
+export interface ConsoleEntry {
+  id: number;
+  ts: string;
+  level: "error" | "warn" | "log" | "info" | "debug";
+  text: string;
+  source?: string;
+  line?: number;
+  repeatCount?: number;
+}
+
+export interface NetworkEntry {
+  reqId: string;
+  method: string;
+  url: string;
+  status?: number;
+  resourceType?: string;
+  durationMs?: number;
+  sizeBytes?: number;
+  failed?: boolean;
+}
+
+export interface NetworkDetail extends NetworkEntry {
+  requestHeaders?: Record<string, string>;
+  responseHeaders?: Record<string, string>;
+  requestBody?: string;
+  responseBody?: string;
+}
+
+export interface EmulationOptions {
+  viewport?: { width: number; height: number; deviceScaleFactor?: number; mobile?: boolean };
+  colorScheme?: "light" | "dark" | "no-preference";
+  userAgent?: string;
+  reset?: boolean;
+}
+
+export interface TabGroupOptions {
+  action: "list" | "create" | "update" | "ungroup" | "collapse";
+  groupId?: number;
+  title?: string;
+  color?: "grey" | "blue" | "red" | "yellow" | "green" | "pink" | "purple" | "cyan" | "orange";
+  collapsed?: boolean;
+  tabIds?: number[];
+}
+
 export type DriverErrorCode =
   | "CAPABILITY_REQUIRES_CDP"
   | "CAPABILITY_REQUIRES_EXTENSION"
@@ -108,4 +165,44 @@ export interface BrowserDriver {
   readonly capabilities: ReadonlySet<Capability>;
   listProfiles(): Promise<ProfileHandle[]>;
   listTabs(profile?: string): Promise<TabHandle[]>;
+  openTab?(url: string, options?: { background?: boolean; profile?: string }): Promise<TabHandle>;
+  closeTab?(tabId: string): Promise<void>;
+  navigate?(
+    tabId: string,
+    options: { url?: string; action?: "goto" | "back" | "forward" | "reload" },
+  ): Promise<{ url: string; title: string }>;
+  captureAxTree?(tabId: string): Promise<RawAxNode[]>;
+  screenshot?(
+    tabId: string,
+    options?: { format?: "png" | "jpeg" | "webp"; quality?: number; fullPage?: boolean },
+  ): Promise<{ mimeType: string; base64: string; redactedRects?: number }>;
+  click?(
+    tabId: string,
+    target: { uid?: string; selector?: string; x?: number; y?: number },
+  ): Promise<void>;
+  typeText?(
+    tabId: string,
+    target: { uid?: string; selector?: string },
+    text: string,
+    options?: { clearFirst?: boolean; pressEnter?: boolean },
+  ): Promise<void>;
+  evaluateJs?(
+    tabId: string,
+    expression: string,
+    options?: { world?: "main" | "isolated"; timeoutMs?: number },
+  ): Promise<unknown>;
+  listConsole?(
+    tabId: string,
+    options?: { levels?: string[]; limit?: number },
+  ): Promise<ConsoleEntry[]>;
+  listNetwork?(
+    tabId: string,
+    options?: { limit?: number; statusFilter?: string },
+  ): Promise<NetworkEntry[]>;
+  inspectNetwork?(tabId: string, reqId: string): Promise<NetworkDetail | null>;
+  emulate?(tabId: string, options: EmulationOptions): Promise<void>;
+  manageTabGroup?(
+    options: TabGroupOptions,
+  ): Promise<{ groupId: number; title?: string; color?: string; tabIds: number[] }>;
+  close?(): Promise<void>;
 }
