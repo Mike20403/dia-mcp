@@ -69,16 +69,24 @@ addFile(
   "adapters/antigravity/hooks.json",
   JSON.stringify(
     {
-      hooks: {
+      "dia-mcp": {
         SessionStart: [
           {
-            hooks: [{ type: "command", command: "node ./hooks/session-banner.mjs", timeout: 5 }],
+            type: "command",
+            command: "node ./hooks/session-banner.mjs",
+            timeout: 5,
           },
         ],
         PreToolUse: [
           {
-            matcher: "dia_.*",
-            hooks: [{ type: "command", command: "node ./hooks/pre-tool-gate.mjs", timeout: 5 }],
+            matcher: ".*dia_.*",
+            hooks: [
+              {
+                type: "command",
+                command: "node ./hooks/pre-tool-gate.mjs",
+                timeout: 5,
+              },
+            ],
           },
         ],
         Stop: [

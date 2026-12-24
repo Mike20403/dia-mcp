@@ -1,19 +1,15 @@
 {
-  "hooks": {
+  "dia-mcp": {
     "SessionStart": [
       {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node ./hooks/session-banner.mjs",
-            "timeout": 5
-          }
-        ]
+        "type": "command",
+        "command": "node ./hooks/session-banner.mjs",
+        "timeout": 5
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "dia_.*",
+        "matcher": ".*dia_.*",
         "hooks": [
           {
             "type": "command",
