@@ -6,15 +6,21 @@ or trust assumptions change, not on every commit. Empirical facts about Dia Brow
 
 ## Bird's-Eye View
 
-`dia-mcp` separates browser capabilities, security enforcement, and AI client packaging into
-three clean planes (editable draw.io source:
-[docs/diagrams/architecture.drawio](docs/diagrams/architecture.drawio)):
+`dia-mcp` uses a **Cross-OS-First** architecture separating client packaging, fail-closed
+security enforcement, Cross-OS transports, and an orthogonal `PlatformAdapter` layer
+(editable draw.io source: [docs/diagrams/architecture.drawio](docs/diagrams/architecture.drawio)):
 
-![dia-mcp Cross-OS Multi-Agent Architecture](docs/diagrams/architecture.drawio.svg)
+![dia-mcp Cross-OS-First Multi-Agent Architecture](docs/diagrams/architecture.drawio.svg)
 
-`createDefaultDrivers()` in `packages/drivers/src/factory.ts` registers both
-`DiaAppleScriptDriver` and `DiaCdpDiscoveryDriver` on macOS (`darwin`), and
-`DiaCdpDiscoveryDriver` on Windows (`win32`) and Linux (`linux`).
+- **Cross-OS Core Transports:** `extension-nmh` (primary live, scaffolded for `v0.5`),
+  `cdp-isolated` (`--remote-debugging-pipe`, `v0.5`), and `cdp-attach` (`v0.1` HTTP `/json/list`
+  discovery only; full WebSocket CDP in `v0.5`).
+- **Orthogonal `PlatformAdapter` (`packages/drivers/src/platform/`):** isolates OS packaging
+  (macOS `.app`, Windows MSIX `TheBrowserCompany.Dia_*` + standalone fallback), IPC primitives
+  (`unix-socket` vs `named-pipe`), Native Messaging Host paths/Registry keys, graceful quit
+  (`SIGTERM` vs `WM_CLOSE`), and optional OS enhancers (`Dia.sdef` AppleScript on macOS).
+- Empirical facts live in [docs/facts/dia-macos.md](docs/facts/dia-macos.md) and
+  [docs/facts/dia-windows.md](docs/facts/dia-windows.md).
 
 ## Design Invariants
 

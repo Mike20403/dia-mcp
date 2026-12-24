@@ -52,10 +52,13 @@ describe("dia-mcp server & toolsets", () => {
     expect(linuxClaude?.targetPath).toContain(".config/Claude");
   });
 
-  it("returns metadata-only doctor output without secrets or URLs", async () => {
+  it("returns metadata-only doctor output backed by PlatformAdapter", async () => {
     const report = await runDoctor();
     expect(report.version).toBe("0.1.0");
+    expect(["unix-socket", "named-pipe"]).toContain(report.ipcKind);
+    expect(report.ipcAddress.length).toBeGreaterThan(0);
+    expect(report.diaInstall).toBeDefined();
     expect(report.nativeMessagingHostsDirs.length).toBeGreaterThanOrEqual(2);
-    expect(report.supportedDrivers).toContain("cdp-live");
+    expect(report.supportedDrivers).toContain("cdp-attach");
   });
 });

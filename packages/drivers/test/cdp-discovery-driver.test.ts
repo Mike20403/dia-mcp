@@ -14,6 +14,7 @@ describe("DiaCdpDiscoveryDriver", () => {
     );
 
     const driver = new DiaCdpDiscoveryDriver({ port: 9333, fetchImpl: mockFetch });
+    expect(driver.tier).toBe("cdp-attach");
     const tabs = await driver.listTabs("Work");
     expect(tabs).toHaveLength(1);
     expect(tabs[0]).toMatchObject({
@@ -46,12 +47,12 @@ describe("DiaCdpDiscoveryDriver", () => {
 });
 
 describe("createDefaultDrivers", () => {
-  it("includes AppleScript + CDP on macOS and CDP-only on Windows/Linux", () => {
+  it("includes AppleScript enhancer + cdp-attach on macOS and cdp-attach on Windows/Linux", () => {
     expect(createDefaultDrivers({ platform: "darwin" }).map((d) => d.tier)).toEqual([
       "applescript",
-      "cdp-live",
+      "cdp-attach",
     ]);
-    expect(createDefaultDrivers({ platform: "win32" }).map((d) => d.tier)).toEqual(["cdp-live"]);
-    expect(createDefaultDrivers({ platform: "linux" }).map((d) => d.tier)).toEqual(["cdp-live"]);
+    expect(createDefaultDrivers({ platform: "win32" }).map((d) => d.tier)).toEqual(["cdp-attach"]);
+    expect(createDefaultDrivers({ platform: "linux" }).map((d) => d.tier)).toEqual(["cdp-attach"]);
   });
 });

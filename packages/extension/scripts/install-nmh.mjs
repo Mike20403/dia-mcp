@@ -35,7 +35,7 @@ if (platform === "win32") {
   const manifestDir = join(dataDir, "dia-mcp");
   const manifestPath = join(manifestDir, `${HOST_NAME}.json`);
   const regKeys = [
-    `HKCU\\Software\\Dia\\NativeMessagingHosts\\${HOST_NAME}`,
+    `HKCU\\Software\\TheBrowserCompany\\Dia\\NativeMessagingHosts\\${HOST_NAME}`,
     `HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\${HOST_NAME}`,
   ];
   if (dryRun) {

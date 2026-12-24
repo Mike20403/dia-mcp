@@ -28,11 +28,14 @@ const CDP_DISCOVERY_CAPABILITIES: ReadonlySet<Capability> = new Set<Capability>(
 ]);
 
 /**
- * Cross-OS read/discovery driver (macOS, Windows, Linux) speaking Chromium's
- * loopback DevTools HTTP endpoint (`/json/list` and `/json/version`).
+ * Cross-OS read/discovery slice of `cdp-attach` (macOS, Windows, Linux).
+ *
+ * v0.1 scope: performs HTTP `GET /json/list` target discovery ONLY (no WebSocket CDP yet,
+ * and Chromium's `/json/list` does not expose Dia profile names, so `listProfiles()` reports
+ * `"Default"`). Full WebSocket CDP page control lands in v0.5.
  */
 export class DiaCdpDiscoveryDriver implements BrowserDriver {
-  readonly tier = "cdp-live" as const;
+  readonly tier = "cdp-attach" as const;
   readonly capabilities = CDP_DISCOVERY_CAPABILITIES;
   private readonly host: string;
   private readonly port: number;
@@ -70,7 +73,7 @@ export class DiaCdpDiscoveryDriver implements BrowserDriver {
       if (err instanceof DriverError) throw err;
       throw new DriverError(
         "DRIVER_UNAVAILABLE",
-        `No Dia CDP endpoint listening at ${this.getEndpoint()}. Start Dia with --remote-debugging-port=${this.port} or use Tier 1/2.`,
+        `No Dia CDP endpoint listening at ${this.getEndpoint()}. Start Dia with --remote-debugging-port=${this.port} or use the extension-nmh / AppleScript enhancer.`,
         { cause: err },
       );
     } finally {

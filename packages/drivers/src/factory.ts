@@ -12,9 +12,8 @@ export interface DriverFactoryOptions {
 }
 
 /**
- * Selects appropriate default drivers for the current operating system:
- * - macOS (`darwin`): Tier 1 AppleScript (`Dia.sdef`) + Tier 3B CDP discovery fallback
- * - Windows (`win32`) & Linux (`linux`): Cross-OS CDP discovery driver
+ * Selects default v0.1 drivers for the current operating system.
+ * `extension-nmh` (primary cross-OS live transport) and `cdp-isolated` land in v0.5.
  */
 export function createDefaultDrivers(options: DriverFactoryOptions = {}): BrowserDriver[] {
   const platform = options.platform ?? process.platform;

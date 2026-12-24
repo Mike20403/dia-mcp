@@ -1,4 +1,36 @@
-export type TransportTier = "applescript" | "extension-nmh" | "cdp-isolated" | "cdp-live";
+export type TransportTier = "extension-nmh" | "cdp-isolated" | "cdp-attach" | "applescript";
+
+export type IpcKind = "unix-socket" | "named-pipe";
+
+export type DiaPackaging = "app-bundle" | "msix" | "standalone" | "none";
+
+export type GracefulQuitMechanism = "sigterm" | "wm-close" | "sigterm-generic";
+
+export interface DiaInstallInfo {
+  present: boolean;
+  packaging: DiaPackaging;
+  executablePath: string | null;
+  userDataDir: string | null;
+  version: string | null;
+}
+
+export interface NativeMessagingTarget {
+  kind: "filesystem" | "windows-registry";
+  path: string;
+  exists: boolean;
+  role: "dia-user-data" | "chrome-shared" | "windows-registry-dia" | "windows-registry-chrome";
+}
+
+export interface PlatformAdapter {
+  readonly platform: NodeJS.Platform;
+  readonly ipcKind: IpcKind;
+  readonly gracefulQuit: GracefulQuitMechanism;
+  readonly osEnhancers: readonly string[];
+  getIpcAddress(dataDir: string): string;
+  detectDiaInstall(): Promise<DiaInstallInfo>;
+  getNativeMessagingTargets(): NativeMessagingTarget[];
+  getNotes(): string | undefined;
+}
 
 export type Capability =
   | "profile_list"

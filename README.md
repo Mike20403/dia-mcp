@@ -207,23 +207,32 @@ Every tool ships with explicit MCP annotations (`readOnlyHint`, `destructiveHint
 
 ## Architecture
 
-`dia-mcp` separates client packaging, security enforcement, and Cross-OS browser transports into
-three clean planes (editable source: [`docs/diagrams/architecture.drawio`](docs/diagrams/architecture.drawio)):
+`dia-mcp` uses a **Cross-OS-First** architecture separating three clean concerns (editable
+source: [`docs/diagrams/architecture.drawio`](docs/diagrams/architecture.drawio)):
+
+1. **Cross-OS Core Transports** (`extension-nmh`, `cdp-isolated`, `cdp-attach`) — same protocol
+   across macOS, Windows, and Linux.
+2. **Orthogonal `PlatformAdapter` Layer** (`MacOsPlatformAdapter`, `WindowsPlatformAdapter`,
+   `LinuxPlatformAdapter`) — isolates OS packaging (`.app` vs `MSIX`), IPC primitives
+   (`unix-socket` vs `named-pipe`), Native Messaging Host registration, and optional OS enhancers
+   (macOS `Dia.sdef` AppleScript).
 
 <p align="center">
   <img
     src="https://raw.githubusercontent.com/Mike20403/dia-mcp/main/docs/diagrams/architecture.drawio.svg"
-    alt="dia-mcp Cross-OS Multi-Agent Architecture Diagram (draw.io)"
+    alt="dia-mcp Cross-OS-First Multi-Agent Architecture Diagram (draw.io)"
     width="100%"
   />
 </p>
 
-| Tier | Transport | OS Support | Status | TCP Port | Purpose |
+| Component | Layer | OS Support | Status | TCP Port | Notes |
 | --- | --- | :---: | :---: | :---: | --- |
-| **Tier 1** | AppleScript (`Dia.sdef`) | macOS | **v0.1** | None | Zero-config profiles, windows, and tab topology (incl. sleeping/pinned) |
-| **Tier 2** | MV3 Extension + Native Messaging | macOS · Win · Linux | Scaffolded (`v0.5`) | None | Zero-restart live session control + Panic Stop button |
-| **Tier 3A** | Isolated CDP (`--remote-debugging-pipe`) | macOS · Win · Linux | `v0.5` | None | Dev/QA/perf tracing without touching personal logins |
-| **Tier 3B** | CDP Discovery Driver (`/json/list`) | macOS · Win · Linux | **v0.1** | Loopback (opt-in) | Cross-OS tab discovery fallback (default port `9333`) |
+| `extension-nmh` | Core Transport | macOS · Win · Linux | Scaffolded (`v0.5`) | None | Primary live transport: MV3 Extension + Native Messaging (`0600` Unix sock / Named Pipe) |
+| `cdp-isolated` | Core Transport | macOS · Win · Linux | `v0.5` roadmap | None | `--remote-debugging-pipe` with isolated profile |
+| `cdp-attach` | Core Transport | macOS · Win · Linux | **`v0.1` HTTP discovery** · `v0.5` WS CDP | Loopback (`9333`) | `v0.1` calls `GET /json/list` only (no WebSocket page control yet) |
+| `applescript` (`Dia.sdef`) | macOS Enhancer | macOS | **`v0.1` live** | None | Reads real Dia profile names + sleeping/pinned tabs |
+| `WindowsPlatformAdapter` | Platform Adapter | Windows | **`v0.1` (unverified live)** | — | MSIX `TheBrowserCompany.Dia_*` + standalone fallback, Registry NMH keys, Named Pipe |
+| `LinuxPlatformAdapter` | Platform Adapter | Linux | **`v0.1` fallback** | — | No official Dia Linux build yet; targets Chromium/Chrome |
 
 ---
 
@@ -276,10 +285,10 @@ See [SECURITY.md](SECURITY.md) for scope details.
 
 ---
 
-## Dia macOS Compatibility Notes
+## Dia Compatibility Facts
 
-Empirical findings verified read-only against **Dia `1.63.0`** (Chromium `159.0.8154.113` /
-`ArcCore.framework`) are tracked in [docs/facts/dia-macos.md](docs/facts/dia-macos.md):
+- **macOS (verified against Dia `1.63.0` / Chromium `159`):** [docs/facts/dia-macos.md](docs/facts/dia-macos.md)
+- **Windows (documented MSIX/Registry layout — pending live host verification):** [docs/facts/dia-windows.md](docs/facts/dia-windows.md)
 
 - **AppleScript `tab` keyword collision:** `tabChar` must be declared outside `tell application "Dia"`.
 - **Native Messaging Host paths:** Dia checks `~/Library/Application Support/Dia/User Data/NativeMessagingHosts/` *(note `/User Data/`)* and `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/`.

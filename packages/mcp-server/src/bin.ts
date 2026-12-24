@@ -50,8 +50,8 @@ async function main(): Promise<void> {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     } else {
       process.stdout.write(
-        `dia-mcp ${report.version} | node ${report.nodeVersion} | platform ${report.platform}\n` +
-          `Dia.app: ${report.diaAppPresent ? `found (${report.diaVersion ?? "unknown"})` : "not found"}\n` +
+        `dia-mcp ${report.version} | node ${report.nodeVersion} | platform ${report.platform} | ipc ${report.ipcKind}\n` +
+          `Dia install: ${report.diaInstall.present ? `found (${report.diaInstall.packaging}${report.diaInstall.version ? `, ${report.diaInstall.version}` : ""})` : "not found"}\n` +
           `Kill switch: ${report.killSwitchActive ? "ACTIVE" : "off"}\n`,
       );
     }
