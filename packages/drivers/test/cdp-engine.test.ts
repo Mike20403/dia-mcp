@@ -5,7 +5,11 @@ import {
   type IsolatedProcessHandle,
   buildIsolatedLaunchArgs,
 } from "../src/cdp/cdp-isolated-driver.js";
-import { DiaCdpLiveDriver, summarizePerfTrace } from "../src/cdp/cdp-live-driver.js";
+import {
+  DiaCdpLiveDriver,
+  createLoopbackCdpConnector,
+  summarizePerfTrace,
+} from "../src/cdp/cdp-live-driver.js";
 import {
   CdpProtocolError,
   CdpSession,
@@ -18,6 +22,7 @@ import {
 } from "../src/cdp/cdp-session.js";
 import { AppleScriptTabBackup } from "../src/cdp/tab-backup.js";
 import type { ConsoleEntry, TabHandle } from "../src/interface.js";
+import { TransportRouter } from "../src/router.js";
 
 class MockCdpTransport implements CdpTransport {
   readonly sent: Array<Record<string, unknown>> = [];
@@ -888,5 +893,134 @@ describe("AppleScriptTabBackup", () => {
         isFavorite: false,
       },
     ]);
+  });
+});
+
+describe("createLoopbackCdpConnector & retry-safe live driver", () => {
+  function makeMockWsClass() {
+    return class FakeWs implements WebSocketLike {
+      readyState = 0;
+      private readonly listeners = new Map<string, Array<(event?: unknown) => void>>();
+      constructor(_url: string) {
+        queueMicrotask(() => {
+          this.readyState = 1;
+          for (const fn of this.listeners.get("open") ?? []) fn();
+        });
+      }
+      send(data: string): void {
+        const msg = JSON.parse(data) as { id?: number; method?: string };
+        if (msg.method === "Target.getTargets") {
+          queueMicrotask(() => {
+            for (const fn of this.listeners.get("message") ?? []) {
+              fn({
+                data: JSON.stringify({
+                  id: msg.id,
+                  result: { targetInfos: [{ targetId: "t1", type: "page", url: "about:blank" }] },
+                }),
+              });
+            }
+          });
+        }
+      }
+      close(): void {
+        this.readyState = 3;
+        for (const fn of this.listeners.get("close") ?? []) fn();
+      }
+      addEventListener(type: string, listener: (event?: unknown) => void): void {
+        const arr = this.listeners.get(type) ?? [];
+        arr.push(listener);
+        this.listeners.set(type, arr);
+      }
+    };
+  }
+
+  it("falls back from port 9222 to 9333 and connects via webSocketDebuggerUrl", async () => {
+    const seenUrls: string[] = [];
+    const fetchImpl = vi.fn(async (url: string) => {
+      seenUrls.push(url);
+      if (url.includes(":9222")) {
+        throw new Error("ECONNREFUSED");
+      }
+      return new Response(
+        JSON.stringify({ webSocketDebuggerUrl: "ws://127.0.0.1:9333/devtools/browser/abc" }),
+        { status: 200 },
+      );
+    });
+
+    const connect = createLoopbackCdpConnector({
+      fetchImpl,
+      WebSocketImpl: makeMockWsClass(),
+      timeoutMs: 1_000,
+    });
+    const session = await connect();
+    const res = await session.send<{ targetInfos: Array<{ targetId: string }> }>(
+      "Target.getTargets",
+    );
+    expect(seenUrls).toEqual([
+      "http://127.0.0.1:9222/json/version",
+      "http://127.0.0.1:9333/json/version",
+    ]);
+    expect(res.targetInfos[0]?.targetId).toBe("t1");
+    await session.close();
+  });
+
+  it("throws DRIVER_UNAVAILABLE when all candidate ports are offline", async () => {
+    const connect = createLoopbackCdpConnector({
+      fetchImpl: vi.fn().mockRejectedValue(new Error("ECONNREFUSED")),
+      timeoutMs: 500,
+    });
+    await expect(connect()).rejects.toMatchObject({ code: "DRIVER_UNAVAILABLE" });
+  });
+
+  it("retries connectWs after a transient initial failure", async () => {
+    const transport = new MockCdpTransport();
+    transport.onSend = (msg, t) => {
+      if (msg.method === "Target.getTargets") {
+        t.emit({
+          id: msg.id,
+          result: { targetInfos: [{ targetId: "ok-tab", type: "page", url: "https://ok.test" }] },
+        });
+      }
+    };
+    const connectWs = vi
+      .fn<() => Promise<CdpSession>>()
+      .mockRejectedValueOnce(new Error("temporary offline"))
+      .mockResolvedValueOnce(new CdpSession(transport));
+
+    const driver = new DiaCdpLiveDriver({ connectWs });
+    await expect(driver.listTabs()).rejects.toThrow("temporary offline");
+    const tabs = await driver.listTabs();
+    expect(tabs.map((t) => t.id)).toEqual(["ok-tab"]);
+    expect(connectWs).toHaveBeenCalledTimes(2);
+    await driver.close();
+  });
+});
+
+describe("TransportRouter dynamic registration", () => {
+  it("registers, replaces, queries, and unregisters tiers in priority order", () => {
+    const cdp = {
+      tier: "cdp-attach" as const,
+      capabilities: new Set(["tab_list", "snapshot"] as const),
+      listProfiles: vi.fn(),
+      listTabs: vi.fn(),
+    };
+    const isolated = {
+      tier: "cdp-isolated" as const,
+      capabilities: new Set(["tab_list", "snapshot"] as const),
+      listProfiles: vi.fn(),
+      listTabs: vi.fn(),
+    };
+    const router = new TransportRouter([cdp]);
+    expect(router.hasTier("cdp-attach")).toBe(true);
+    expect(router.hasTier("cdp-isolated")).toBe(false);
+
+    router.registerDriver(isolated);
+    expect(router.getActiveTiers()).toEqual(["cdp-isolated", "cdp-attach"]);
+    expect(router.resolve("snapshot").tier).toBe("cdp-isolated");
+    expect(router.getDriverByTier("cdp-isolated")).toBe(isolated);
+
+    expect(router.unregisterTier("cdp-isolated")).toBe(true);
+    expect(router.unregisterTier("cdp-isolated")).toBe(false);
+    expect(router.resolve("snapshot").tier).toBe("cdp-attach");
   });
 });

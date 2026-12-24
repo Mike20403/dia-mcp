@@ -10,7 +10,14 @@ import {
   type RawAxNode,
   type TabHandle,
 } from "../interface.js";
-import { type CdpSession, RingBuffer, filterAliveTargets } from "./cdp-session.js";
+import type { CdpDiscoveryOptions, FetchLike } from "./cdp-discovery-driver.js";
+import {
+  CdpSession,
+  RingBuffer,
+  WebSocketCdpTransport,
+  type WebSocketConstructor,
+  filterAliveTargets,
+} from "./cdp-session.js";
 
 export interface PerfTraceSummary {
   lcpMs: number | null;
@@ -315,6 +322,76 @@ function buildAxTree(flatNodes: CdpAxNode[]): RawAxNode[] {
   return roots;
 }
 
+export interface LoopbackCdpConnectorOptions extends CdpDiscoveryOptions {
+  WebSocketImpl?: WebSocketConstructor;
+}
+
+const DEFAULT_CDP_PORTS = [9222, 9333] as const;
+
+/**
+ * Creates a lazy WebSocket CDP connector that probes loopback `/json/version`
+ * endpoints and opens a `CdpSession` over `webSocketDebuggerUrl`.
+ */
+export function createLoopbackCdpConnector(
+  options: LoopbackCdpConnectorOptions = {},
+): () => Promise<CdpSession> {
+  const host = options.host ?? process.env.DIA_CDP_HOST ?? "127.0.0.1";
+  const envPort = Number.parseInt(process.env.DIA_CDP_PORT ?? "", 10);
+  const candidatePorts =
+    options.port !== undefined
+      ? [options.port]
+      : Number.isInteger(envPort) && envPort > 0
+        ? [envPort]
+        : [...DEFAULT_CDP_PORTS];
+  const timeoutMs = options.timeoutMs ?? 3_000;
+  const fetchImpl: FetchLike = options.fetchImpl ?? ((url, init) => fetch(url, init));
+
+  return async () => {
+    const failures: string[] = [];
+
+    for (const port of candidatePorts) {
+      const endpoint = `http://${host}:${port}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetchImpl(`${endpoint}/json/version`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          failures.push(`${endpoint} (HTTP ${res.status})`);
+          continue;
+        }
+        const data = (await res.json()) as { webSocketDebuggerUrl?: unknown };
+        const wsUrl =
+          typeof data.webSocketDebuggerUrl === "string" ? data.webSocketDebuggerUrl : "";
+        if (wsUrl.length === 0) {
+          failures.push(`${endpoint} (missing webSocketDebuggerUrl)`);
+          continue;
+        }
+        const transport = await WebSocketCdpTransport.connect(wsUrl, {
+          WebSocketImpl: options.WebSocketImpl,
+          timeoutMs,
+        });
+        return new CdpSession(transport);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        failures.push(`${endpoint} (${msg})`);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    throw new DriverError(
+      "DRIVER_UNAVAILABLE",
+      `No Dia CDP endpoint listening on ${candidatePorts.map((p) => `http://${host}:${p}`).join(", ")}. Attempts: ${failures.join("; ")}`,
+      {
+        suggestedAction:
+          "Start Dia with --remote-debugging-port=9222, call dia_session_launch_isolated for a sandboxed Dia session, or attach the MV3 Companion Extension.",
+      },
+    );
+  };
+}
+
 /**
  * Full WebSocket / pipe CDP driver (`tier: "cdp-attach"`) supporting tab lifecycle,
  * navigation, AX snapshots, screenshots, interaction, JS evaluation, bounded console/
@@ -504,11 +581,16 @@ export class DiaCdpLiveDriver implements BrowserDriver {
       throw new DriverError("DRIVER_UNAVAILABLE", "No CdpSession or connectWs factory configured.");
     }
     if (!this.connectPromise) {
-      this.connectPromise = this.connectWs().then((session) => {
-        this.session = session;
-        this.subscribeToEvents(session);
-        return session;
-      });
+      this.connectPromise = this.connectWs()
+        .then((session) => {
+          this.session = session;
+          this.subscribeToEvents(session);
+          return session;
+        })
+        .catch((err) => {
+          this.connectPromise = null;
+          throw err;
+        });
     }
     return this.connectPromise;
   }

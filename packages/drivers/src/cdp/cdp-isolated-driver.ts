@@ -14,6 +14,7 @@ import {
   type RawAxNode,
   type TabHandle,
 } from "../interface.js";
+import { createPlatformAdapter } from "../platform/index.js";
 import { CDP_LIVE_CAPABILITIES, DiaCdpLiveDriver } from "./cdp-live-driver.js";
 import { CdpSession, PipeCdpTransport } from "./cdp-session.js";
 
@@ -149,7 +150,10 @@ export class DiaIsolatedCdpDriver implements BrowserDriver {
       return this.liveDriver;
     }
     if (!this.startPromise) {
-      this.startPromise = this.launch();
+      this.startPromise = this.launch().catch((err) => {
+        this.startPromise = null;
+        throw err;
+      });
     }
     return this.startPromise;
   }
@@ -181,7 +185,29 @@ export class DiaIsolatedCdpDriver implements BrowserDriver {
       this.ephemeralDir = userDataDir;
     }
 
-    const executablePath = this.options.executablePath ?? DEFAULT_DIA_EXECUTABLE;
+    let executablePath = this.options.executablePath ?? process.env.DIA_EXECUTABLE_PATH;
+    if (!executablePath) {
+      try {
+        const detected = await createPlatformAdapter().detectDiaInstall();
+        executablePath = detected.executablePath ?? undefined;
+      } catch {
+        // Fallback below on macOS.
+      }
+    }
+    if (!executablePath && process.platform === "darwin") {
+      executablePath = DEFAULT_DIA_EXECUTABLE;
+    }
+    if (!executablePath) {
+      await this.removeEphemeralDirIfAny();
+      throw new DriverError(
+        "DRIVER_UNAVAILABLE",
+        "Could not locate Dia Browser executable. Set DIA_EXECUTABLE_PATH or install Dia Browser.",
+        {
+          suggestedAction:
+            "Install Dia Browser or set DIA_EXECUTABLE_PATH to the Dia executable path.",
+        },
+      );
+    }
     let proc: IsolatedProcessHandle;
     try {
       proc = this.spawner(executablePath, args);

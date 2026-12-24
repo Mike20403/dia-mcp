@@ -24,8 +24,10 @@ export {
 export {
   CDP_LIVE_CAPABILITIES,
   DiaCdpLiveDriver,
+  createLoopbackCdpConnector,
   summarizePerfTrace,
   type DiaCdpLiveDriverOptions,
+  type LoopbackCdpConnectorOptions,
   type PerfTraceSummary,
 } from "./cdp/cdp-live-driver.js";
 export {

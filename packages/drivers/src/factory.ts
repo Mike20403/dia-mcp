@@ -2,22 +2,28 @@ import {
   DiaAppleScriptDriver,
   type OsascriptRunner,
 } from "./applescript/dia-applescript-driver.js";
-import { type CdpDiscoveryOptions, DiaCdpDiscoveryDriver } from "./cdp/cdp-discovery-driver.js";
+import {
+  DiaCdpLiveDriver,
+  type LoopbackCdpConnectorOptions,
+  createLoopbackCdpConnector,
+} from "./cdp/cdp-live-driver.js";
 import type { BrowserDriver } from "./interface.js";
 
 export interface DriverFactoryOptions {
   platform?: NodeJS.Platform;
   osascriptRunner?: OsascriptRunner;
-  cdp?: CdpDiscoveryOptions;
+  cdp?: LoopbackCdpConnectorOptions;
 }
 
 /**
- * Selects default v0.1 drivers for the current operating system.
- * `extension-nmh` (primary cross-OS live transport) and `cdp-isolated` land in v0.5.
+ * Selects default drivers for the current operating system.
+ * `cdp-attach` uses a lazy WebSocket connector (zero network I/O at construction).
  */
 export function createDefaultDrivers(options: DriverFactoryOptions = {}): BrowserDriver[] {
   const platform = options.platform ?? process.platform;
-  const cdpDriver = new DiaCdpDiscoveryDriver(options.cdp);
+  const cdpDriver = new DiaCdpLiveDriver({
+    connectWs: createLoopbackCdpConnector(options.cdp),
+  });
   if (platform === "darwin") {
     return [new DiaAppleScriptDriver(options.osascriptRunner), cdpDriver];
   }
