@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -27,14 +28,49 @@ const manifest = {
 };
 
 const home = homedir();
-const targets = [
-  join(home, "Library/Application Support/Dia/User Data/NativeMessagingHosts"),
-  join(home, "Library/Application Support/Google/Chrome/NativeMessagingHosts"),
-];
+const platform = process.platform;
+
+if (platform === "win32") {
+  const dataDir = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
+  const manifestDir = join(dataDir, "dia-mcp");
+  const manifestPath = join(manifestDir, `${HOST_NAME}.json`);
+  const regKeys = [
+    `HKCU\\Software\\Dia\\NativeMessagingHosts\\${HOST_NAME}`,
+    `HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\${HOST_NAME}`,
+  ];
+  if (dryRun) {
+    process.stdout.write(`[dry-run] Would write ${manifestPath}\n`);
+    for (const key of regKeys) {
+      process.stdout.write(`[dry-run] Would register ${key} -> ${manifestPath}\n`);
+    }
+    process.exit(0);
+  }
+  mkdirSync(manifestDir, { recursive: true });
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  for (const key of regKeys) {
+    execFileSync("reg", ["add", key, "/ve", "/t", "REG_SZ", "/d", manifestPath, "/f"], {
+      stdio: "inherit",
+    });
+  }
+  process.stdout.write(`Registered ${manifestPath}\n`);
+  process.exit(0);
+}
+
+const targets =
+  platform === "darwin"
+    ? [
+        join(home, "Library/Application Support/Dia/User Data/NativeMessagingHosts"),
+        join(home, "Library/Application Support/Google/Chrome/NativeMessagingHosts"),
+      ]
+    : [
+        join(home, ".config/google-chrome/NativeMessagingHosts"),
+        join(home, ".config/chromium/NativeMessagingHosts"),
+      ];
 
 for (const dir of targets) {
   const filePath = join(dir, `${HOST_NAME}.json`);
-  const shouldInstall = dir.includes("/Dia/") || existsSync(join(dir, ".."));
+  const shouldInstall =
+    platform === "linux" || dir.includes("/Dia/") || existsSync(join(dir, ".."));
   if (!shouldInstall) continue;
   if (dryRun) {
     process.stdout.write(`[dry-run] Would write ${filePath}\n`);

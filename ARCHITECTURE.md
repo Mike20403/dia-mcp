@@ -7,35 +7,14 @@ or trust assumptions change, not on every commit. Empirical facts about Dia Brow
 ## Bird's-Eye View
 
 `dia-mcp` separates browser capabilities, security enforcement, and AI client packaging into
-three clean planes:
+three clean planes (editable draw.io source:
+[docs/diagrams/architecture.drawio](docs/diagrams/architecture.drawio)):
 
-```text
-  Antigravity  |  Claude Code/Desktop  |  Codex/GPT  |  Cursor
-  (adapters/antigravity, adapters/claude, adapters/codex, adapters/cursor)
-                                |
-                   MCP JSON-RPC (Stdio / SHTTP)
-                                v
-  +-------------------------------------------------------------+
-  | packages/mcp-server (dia-mcp)                               |
-  |  Toolset Presets | MCP Annotations | CLI (doctor/install)   |
-  +-------------------------------------------------------------+
-                                |
-                                v
-  +-------------------------------------------------------------+
-  | packages/core (@dia-mcp/core) — Fail-Closed PEP             |
-  |  Kill Switch | Profile Lock | Scheme Firewall | Domain Gate |
-  |  IPI Nonce Framing | Secret/Cookie Redactor | Audit Chain   |
-  +-------------------------------------------------------------+
-                                |
-                                v
-  +-------------------------------------------------------------+
-  | packages/drivers (@dia-mcp/drivers) — 3-Tier Router         |
-  |  Tier 1: AppleScript (Dia.sdef) — zero-config topology      |
-  |  Tier 2: MV3 Extension + Native Messaging (0600 Unix sock)  |
-  |  Tier 3A: Isolated CDP (--remote-debugging-pipe, 0 TCP)     |
-  |  Tier 3B: Managed Live CDP (opt-in explicit port, e.g. 9333)|
-  +-------------------------------------------------------------+
-```
+![dia-mcp Cross-OS Multi-Agent Architecture](docs/diagrams/architecture.drawio.svg)
+
+`createDefaultDrivers()` in `packages/drivers/src/factory.ts` registers both
+`DiaAppleScriptDriver` and `DiaCdpDiscoveryDriver` on macOS (`darwin`), and
+`DiaCdpDiscoveryDriver` on Windows (`win32`) and Linux (`linux`).
 
 ## Design Invariants
 

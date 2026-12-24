@@ -8,6 +8,12 @@ export {
   type OsascriptRunner,
 } from "./applescript/dia-applescript-driver.js";
 export {
+  DiaCdpDiscoveryDriver,
+  type CdpDiscoveryOptions,
+  type FetchLike,
+} from "./cdp/cdp-discovery-driver.js";
+export { createDefaultDrivers, type DriverFactoryOptions } from "./factory.js";
+export {
   DIA_UNSUPPORTED_CAPABILITIES,
   DriverError,
   type BrowserDriver,

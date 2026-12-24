@@ -16,7 +16,7 @@
     "format": "biome check --write .",
     "adapters:build": "node scripts/build-adapters.mjs",
     "adapters:check": "node scripts/build-adapters.mjs --check",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm adapters:check"
+    "check": "pnpm lint && pnpm build && pnpm typecheck && pnpm test && pnpm adapters:check"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

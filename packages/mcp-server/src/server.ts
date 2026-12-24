@@ -6,7 +6,7 @@ import {
   type RiskTier,
   UntrustedContentFramer,
 } from "@dia-mcp/core";
-import { type BrowserDriver, DiaAppleScriptDriver, TransportRouter } from "@dia-mcp/drivers";
+import { type BrowserDriver, TransportRouter, createDefaultDrivers } from "@dia-mcp/drivers";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { getKillSwitchPath } from "./doctor.js";
@@ -41,7 +41,7 @@ export function createDiaMcpServer(options: DiaMcpServerOptions = {}): DiaMcpSer
   });
   const audit = new HashChainAuditLog();
   const framer = new UntrustedContentFramer();
-  const router = new TransportRouter(options.drivers ?? [new DiaAppleScriptDriver()]);
+  const router = new TransportRouter(options.drivers ?? createDefaultDrivers());
   const preset: ToolsetPreset = options.preset ?? "standard";
   const activeToolsets = new Set(resolveToolsets(preset));
 

@@ -40,17 +40,22 @@ describe("dia-mcp server & toolsets", () => {
     ).toBe("DENY_READ_ONLY");
   });
 
-  it("builds multi-agent install plans for all supported platforms", () => {
-    const plan = buildInstallPlan("all", "/Users/test");
-    expect(plan.map((p) => p.client)).toEqual(["antigravity", "claude", "codex", "cursor"]);
+  it("builds multi-agent install plans across macOS, Windows, and Linux", () => {
+    const macPlan = buildInstallPlan("all", "/Users/test", "darwin");
+    expect(macPlan.map((p) => p.client)).toEqual(["antigravity", "claude", "codex", "cursor"]);
+
+    const winClaude = buildInstallPlan("claude", "C:\\Users\\test", "win32")[0];
+    expect(winClaude?.targetPath).toContain("AppData");
+    expect(winClaude?.format).toBe("mcp-json");
+
+    const linuxClaude = buildInstallPlan("claude", "/home/test", "linux")[0];
+    expect(linuxClaude?.targetPath).toContain(".config/Claude");
   });
 
   it("returns metadata-only doctor output without secrets or URLs", async () => {
     const report = await runDoctor();
     expect(report.version).toBe("0.1.0");
-    expect(report.nativeMessagingHostsDirs).toHaveLength(2);
-    expect(report.nativeMessagingHostsDirs[0]?.path).toContain(
-      "Dia/User Data/NativeMessagingHosts",
-    );
+    expect(report.nativeMessagingHostsDirs.length).toBeGreaterThanOrEqual(2);
+    expect(report.supportedDrivers).toContain("cdp-live");
   });
 });

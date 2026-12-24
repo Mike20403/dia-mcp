@@ -9,14 +9,14 @@
   <p>
     <strong>Security-first Dia Browser MCP server &amp; multi-agent plugin suite.</strong>
     <br />
-    Built for macOS Dia Browser and works natively across Antigravity, Claude, Codex, and Cursor.
+    Cross-OS (macOS · Windows · Linux) and built natively for Antigravity, Claude, Codex, and Cursor.
   </p>
 
   <p>
     <a href="https://github.com/Mike20403/dia-mcp/actions/workflows/ci.yml"><img src="https://github.com/Mike20403/dia-mcp/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-5F5B9E.svg" alt="License: Apache-2.0" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D20.10-3EB489.svg" alt="Node >=20.10" />
-    <img src="https://img.shields.io/badge/macOS-Dia%201.56%2B-E3AC38.svg" alt="macOS Dia 1.56+" />
+    <img src="https://img.shields.io/badge/OS-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-E3AC38.svg" alt="macOS · Windows · Linux" />
     <img src="https://img.shields.io/badge/MCP-stdio-3A88C4.svg" alt="MCP stdio" />
   </p>
 
@@ -49,7 +49,7 @@ nonces, and keeps one shared source of truth for skills, rules, and manifests.
 
 ## Quick Start
 
-Requires **macOS**, **Dia Browser**, and **Node.js `>=20.10.0`**.
+Requires **Node.js `>=20.10.0`** on **macOS**, **Windows**, or **Linux** (Dia Browser has native macOS and Windows builds; Linux uses CDP discovery / Native Messaging against Chromium or Chrome).
 
 ```bash
 # Run metadata-only diagnostics (never prints cookies, URLs, or tokens)
@@ -207,43 +207,23 @@ Every tool ships with explicit MCP annotations (`readOnlyHint`, `destructiveHint
 
 ## Architecture
 
-`dia-mcp` separates client packaging, security enforcement, and browser transports into three
-clean planes:
+`dia-mcp` separates client packaging, security enforcement, and Cross-OS browser transports into
+three clean planes (editable source: [`docs/diagrams/architecture.drawio`](docs/diagrams/architecture.drawio)):
 
-```text
-  Antigravity  |  Claude Code/Desktop  |  Codex/GPT  |  Cursor
-  (adapters/antigravity, adapters/claude, adapters/codex, adapters/cursor)
-                                |
-                   MCP JSON-RPC (stdio)
-                                v
-  +-------------------------------------------------------------+
-  | packages/mcp-server (dia-mcp)                               |
-  |  Toolset Presets · MCP Annotations · CLI (doctor / install) |
-  +-------------------------------------------------------------+
-                                |
-                                v
-  +-------------------------------------------------------------+
-  | packages/core (@dia-mcp/core) — Fail-Closed PEP             |
-  |  Kill Switch · Profile Lock · Scheme Firewall · Domain Gate |
-  |  IPI Nonce Framing · Secret/Cookie Redactor · Audit Chain   |
-  +-------------------------------------------------------------+
-                                |
-                                v
-  +-------------------------------------------------------------+
-  | packages/drivers (@dia-mcp/drivers) — 3-Tier Router         |
-  |  Tier 1: AppleScript (Dia.sdef) — zero-config topology      |
-  |  Tier 2: MV3 Extension + Native Messaging (0600 Unix sock)  |
-  |  Tier 3A: Isolated CDP (--remote-debugging-pipe, 0 TCP)     |
-  |  Tier 3B: Managed Live CDP (opt-in explicit port, e.g. 9333)|
-  +-------------------------------------------------------------+
-```
+<p align="center">
+  <img
+    src="https://raw.githubusercontent.com/Mike20403/dia-mcp/main/docs/diagrams/architecture.drawio.svg"
+    alt="dia-mcp Cross-OS Multi-Agent Architecture Diagram (draw.io)"
+    width="100%"
+  />
+</p>
 
-| Tier | Transport | Status | TCP Port | Purpose |
-| --- | --- | :---: | :---: | --- |
-| **Tier 1** | macOS AppleScript (`Dia.sdef`) | **v0.1** | None | Zero-config profiles, windows, and tab topology (incl. sleeping/pinned) |
-| **Tier 2** | MV3 Extension + Native Messaging (`0600` Unix socket) | Scaffolded (`v0.5`) | None | Zero-restart live session control + Panic Stop button |
-| **Tier 3A** | Isolated CDP (`--remote-debugging-pipe`) | `v0.5` | None | Dev/QA/perf tracing without touching personal logins |
-| **Tier 3B** | Managed Live CDP (explicit port, e.g. `9333`) | `v0.5` | Loopback | Multi-tab background agent windows + AppleScript tab backup |
+| Tier | Transport | OS Support | Status | TCP Port | Purpose |
+| --- | --- | :---: | :---: | :---: | --- |
+| **Tier 1** | AppleScript (`Dia.sdef`) | macOS | **v0.1** | None | Zero-config profiles, windows, and tab topology (incl. sleeping/pinned) |
+| **Tier 2** | MV3 Extension + Native Messaging | macOS · Win · Linux | Scaffolded (`v0.5`) | None | Zero-restart live session control + Panic Stop button |
+| **Tier 3A** | Isolated CDP (`--remote-debugging-pipe`) | macOS · Win · Linux | `v0.5` | None | Dev/QA/perf tracing without touching personal logins |
+| **Tier 3B** | CDP Discovery Driver (`/json/list`) | macOS · Win · Linux | **v0.1** | Loopback (opt-in) | Cross-OS tab discovery fallback (default port `9333`) |
 
 ---
 

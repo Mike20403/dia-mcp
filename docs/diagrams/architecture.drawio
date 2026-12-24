@@ -1,0 +1,127 @@
+<mxfile host="app.diagrams.net" modified="2026-12-24T10:45:00.000Z" agent="dia-mcp" version="24.7.0">
+  <diagram id="dia-mcp-arch" name="dia-mcp Architecture">
+    <mxGraphModel dx="1200" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1160" pageHeight="760" background="#FAF9F5" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="dia-mcp — Cross-OS Multi-Agent Architecture" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Georgia;fontSize=22;fontStyle=1;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="260" y="18" width="640" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Single source of truth · Fail-closed security kernel · Zero unauthenticated TCP ports by default" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=12;fontColor=#66635C;" vertex="1" parent="1">
+          <mxGeometry x="230" y="50" width="700" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- Plane 1: Multi-Agent Clients -->
+        <mxCell id="plane1" value="PLANE 1 · MULTI-AGENT CLIENTS  (adapters/* + shared skills/)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=16;spacingTop=8;fillColor=#F3F1EB;strokeColor=#DDD9CE;strokeWidth=1.2;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#5F5D57;" vertex="1" parent="1">
+          <mxGeometry x="40" y="88" width="1080" height="106" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_antigravity" value="&lt;b&gt;Google Antigravity&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;plugin.json · hooks.json · mcp_config&lt;/font&gt;" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E3AC38;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="70" y="122" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="c_claude" value="&lt;b&gt;Claude Code &amp;amp; Desktop&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;.claude-plugin · .mcp.json · CLAUDE.md&lt;/font&gt;" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3A88C4;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="333" y="122" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="c_codex" value="&lt;b&gt;OpenAI Codex / GPT&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;config.toml · AGENTS.md · .agents/skills&lt;/font&gt;" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3EB489;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="596" y="122" width="230" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="c_cursor" value="&lt;b&gt;Cursor&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;.cursor-plugin · rules/*.mdc · mcp.json&lt;/font&gt;" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5F5B9E;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="859" y="122" width="230" height="54" as="geometry" />
+        </mxCell>
+
+        <!-- Transport Label Arrow Plane 1 -> Plane 2 -->
+        <mxCell id="e_p1_a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8C897E;strokeWidth=1.4;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.18;entryY=0;" edge="1" parent="1" source="c_antigravity" target="mcp_server">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8C897E;strokeWidth=1.4;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.40;entryY=0;" edge="1" parent="1" source="c_claude" target="mcp_server">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8C897E;strokeWidth=1.4;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.60;entryY=0;" edge="1" parent="1" source="c_codex" target="mcp_server">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_d" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8C897E;strokeWidth=1.4;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.82;entryY=0;" edge="1" parent="1" source="c_cursor" target="mcp_server">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_rpc" value="MCP JSON-RPC  (stdio · Streamable HTTP)" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FAF9F5;strokeColor=#D5D0C3;fontFamily=Courier New;fontSize=10;fontColor=#5F5D57;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="430" y="205" width="300" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- Plane 2: Server & Security Kernel -->
+        <mxCell id="mcp_server" value="" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5D0C3;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="238" width="1080" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_header" value="PLANE 2 · dia-mcp SERVER &amp; @dia-mcp/core  (FAIL-CLOSED SECURITY KERNEL)" style="text;html=1;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#5F5D57;" vertex="1" parent="1">
+          <mxGeometry x="58" y="246" width="540" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Server Bar -->
+        <mxCell id="srv_box" value="&lt;b&gt;packages/mcp-server (dia-mcp)&lt;/b&gt;  ·  Toolset Presets (&lt;i&gt;slim · standard · devtools · dia-power · full&lt;/i&gt;)  ·  MCP Annotations  ·  CLI (&lt;i&gt;serve · doctor · install · kill / resume&lt;/i&gt;)" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F3F6FA;strokeColor=#3A88C4;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="70" y="274" width="1020" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Security Kernel Boxes -->
+        <mxCell id="sec_pep" value="&lt;b&gt;Fail-Closed PEP&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;Kill Switch · Profile Lock&lt;br&gt;Risk-Tier Gate&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FDF6E7;strokeColor=#E3AC38;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="70" y="330" width="236" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="sec_fw" value="&lt;b&gt;Scheme &amp;amp; Domain Firewall&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;Block file/dia/chrome/js&lt;br&gt;Sensitive Denylist&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FBF0EC;strokeColor=#D87249;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="331" y="330" width="236" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="sec_ipi" value="&lt;b&gt;IPI Nonce Framing&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;128-bit session nonce tags&lt;br&gt;stripHiddenText&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#EEF8F4;strokeColor=#3EB489;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="592" y="330" width="236" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="sec_red" value="&lt;b&gt;Redactor &amp;amp; Audit Chain&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;Cookie / JWT / API-key scrub&lt;br&gt;SHA-256 hash-chained log&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#F2F1F8;strokeColor=#5F5B9E;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="853" y="330" width="237" height="64" as="geometry" />
+        </mxCell>
+
+        <!-- Arrow Plane 2 -> Plane 3 -->
+        <mxCell id="e_p2_p3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8C897E;strokeWidth=1.6;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="mcp_server" target="plane3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Plane 3: Cross-OS 3-Tier Transport Router -->
+        <mxCell id="plane3" value="PLANE 3 · CROSS-OS TRANSPORT ROUTER  (@dia-mcp/drivers)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=16;spacingTop=8;fillColor=#F3F1EB;strokeColor=#DDD9CE;strokeWidth=1.2;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#5F5D57;" vertex="1" parent="1">
+          <mxGeometry x="40" y="446" width="1080" height="146" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t1" value="&lt;b&gt;Tier 1 · AppleScript (Dia.sdef)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;Zero-config · No TCP port&lt;br&gt;Profiles, sleeping &amp;amp; pinned tabs&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:9px;color:#3EB489&quot;&gt;&lt;b&gt;v0.1 LIVE · macOS&lt;/b&gt;&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3EB489;strokeWidth=1.8;fontFamily=Helvetica;fontSize=11;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="70" y="482" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" value="&lt;b&gt;Tier 2 · MV3 Ext + Native Msg&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;0600 Unix sock / Win Named Pipe&lt;br&gt;Tab groups · Panic Stop · No TCP&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:9px;color:#E3AC38&quot;&gt;&lt;b&gt;SCAFFOLD · macOS · Win · Linux&lt;/b&gt;&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E3AC38;strokeWidth=1.8;fontFamily=Helvetica;fontSize=11;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="331" y="482" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="t3a" value="&lt;b&gt;Tier 3A · Isolated CDP Pipe&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;--remote-debugging-pipe (0 TCP)&lt;br&gt;QA, perf traces &amp;amp; cookie isolation&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:9px;color:#3A88C4&quot;&gt;&lt;b&gt;v0.5 ROADMAP · Cross-OS&lt;/b&gt;&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3A88C4;strokeWidth=1.5;dashed=1;fontFamily=Helvetica;fontSize=11;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="592" y="482" width="236" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="t3b" value="&lt;b&gt;Tier 3B · CDP Discovery Driver&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#5F5D57&quot;&gt;127.0.0.1:9333 /json/list (opt-in)&lt;br&gt;Fallback when no AppleScript&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:9px;color:#5F5B9E&quot;&gt;&lt;b&gt;v0.1 LIVE · macOS · Win · Linux&lt;/b&gt;&lt;/font&gt;" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5F5B9E;strokeWidth=1.8;fontFamily=Helvetica;fontSize=11;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="853" y="482" width="237" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- Arrows to Browser -->
+        <mxCell id="e_t1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8C897E;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.18;entryY=0;" edge="1" parent="1" source="t1" target="browser">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_t2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8C897E;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.40;entryY=0;" edge="1" parent="1" source="t2" target="browser">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_t3a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8C897E;strokeWidth=1.3;dashed=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.60;entryY=0;" edge="1" parent="1" source="t3a" target="browser">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_t3b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8C897E;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.82;entryY=0;" edge="1" parent="1" source="t3b" target="browser">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Browser Target -->
+        <mxCell id="browser" value="&lt;b&gt;Dia Browser (macOS &amp;amp; Windows)&lt;/b&gt;  ·  &lt;font style=&quot;color:#5F5D57&quot;&gt;Chromium / ArcCore · MV3 Extensions · Optional CDP fallback on Linux Chromium&lt;/font&gt;" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FDF6E7;strokeColor=#E3AC38;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=#1C1C1C;" vertex="1" parent="1">
+          <mxGeometry x="150" y="632" width="860" height="58" as="geometry" />
+        </mxCell>
+
+        <!-- Footer Legend -->
+        <mxCell id="legend" value="Solid border: live or scaffolded in v0.1   ·   Dashed border: v0.5 roadmap   ·   Hard enforcement stays inside @dia-mcp/core (never hooks alone)" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#7B786F;" vertex="1" parent="1">
+          <mxGeometry x="180" y="708" width="800" height="24" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
